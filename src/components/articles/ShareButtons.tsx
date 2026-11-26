@@ -27,29 +27,21 @@ export function ShareButtons({ url, title }: ShareButtonsProps) {
             name: 'Twitter',
             icon: Twitter,
             href: `https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedTitle}`,
-            color: 'hover:bg-primary',
-            bgColor: 'bg-primary/10',
         },
         {
             name: 'Facebook',
             icon: Facebook,
             href: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`,
-            color: 'hover:bg-primary',
-            bgColor: 'bg-primary/10',
         },
         {
             name: 'LinkedIn',
             icon: Linkedin,
             href: `https://www.linkedin.com/shareArticle?mini=true&url=${encodedUrl}&title=${encodedTitle}`,
-            color: 'hover:bg-accent',
-            bgColor: 'bg-accent/10',
         },
         {
             name: 'WhatsApp',
             icon: MessageCircle,
             href: `https://wa.me/?text=${encodedTitle}%20${encodedUrl}`,
-            color: 'hover:bg-accent',
-            bgColor: 'bg-accent/10',
         },
     ];
 
@@ -74,8 +66,7 @@ export function ShareButtons({ url, title }: ShareButtonsProps) {
     };
 
     return (
-        <div className="flex items-center gap-2">
-            <span className="text-sm font-medium text-muted mr-1">Share:</span>
+        <div role="group" aria-label="Share this story" className="flex flex-wrap items-center gap-2">
 
             {shareLinks.map((link) => (
                 <a
@@ -83,31 +74,30 @@ export function ShareButtons({ url, title }: ShareButtonsProps) {
                     href={link.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={`p-2 rounded-lg ${link.bgColor} ${link.color} hover:text-white text-muted transition-all duration-200`}
+                    className="icon-button text-primary"
                     aria-label={`Share on ${link.name}`}
                 >
-                    <link.icon className="w-4 h-4" />
+                    <link.icon className="h-5 w-5" aria-hidden="true" />
                 </a>
             ))}
 
             <button
+                type="button"
                 onClick={copyToClipboard}
-                className={`p-2 rounded-lg transition-all duration-200 ${copied
-                        ? 'bg-green-500 text-white'
-                        : 'bg-[#EDF1F8] dark:bg-[#223453] hover:bg-primary/10 text-muted'
-                    }`}
-                aria-label="Copy link"
+                className={`icon-button text-primary ${copied ? 'bg-soft' : ''}`}
+                aria-label={copied ? 'Link copied' : 'Copy link'}
             >
-                {copied ? <CheckCircle className="w-4 h-4" /> : <Link2 className="w-4 h-4" />}
+                {copied ? <CheckCircle className="h-5 w-5" aria-hidden="true" /> : <Link2 className="h-5 w-5" aria-hidden="true" />}
             </button>
 
             {canShare && (
                 <button
+                    type="button"
                     onClick={handleShare}
-                    className="p-2 rounded-lg bg-[#EDF1F8] dark:bg-[#223453] hover:bg-primary/10 text-muted transition-all duration-200"
+                    className="icon-button text-primary"
                     aria-label="Share"
                 >
-                    <Share2 className="w-4 h-4" />
+                    <Share2 className="h-5 w-5" aria-hidden="true" />
                 </button>
             )}
         </div>

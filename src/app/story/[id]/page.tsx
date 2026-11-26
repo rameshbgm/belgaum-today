@@ -71,11 +71,11 @@ export default async function StoryPage({ params }: { params: Promise<{ id: stri
         } catch { /* A malformed cache can be regenerated from the publisher reports. */ }
     }
 
-    return <main className="container mx-auto max-w-6xl px-4 pb-20 pt-9 md:pt-12">
-        <Link href="/ai-news" className="inline-flex items-center gap-2 text-sm font-semibold text-accent hover:underline"><ArrowLeft aria-hidden="true" className="h-4 w-4" /> AI News</Link>
-        <header className="mt-8 max-w-4xl">
-            <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.15em] text-primary"><Sparkles aria-hidden="true" className="h-4 w-4" /> Story tracker · {event.category}</p>
-            <h1 className="mt-3 font-display text-4xl font-bold leading-tight text-ink md:text-6xl">{event.title}</h1>
+    return <div className="container reading-page mx-auto px-4 sm:px-6">
+        <Link href="/ai-news" className="inline-flex min-h-12 items-center gap-2 text-sm font-semibold text-accent hover:underline"><ArrowLeft aria-hidden="true" className="h-4 w-4" /> AI News</Link>
+        <header className="mt-4 max-w-4xl">
+            <h1>{event.title}</h1>
+            <p className="mt-3 story-category">Story tracker · {event.category}</p>
             <p className="mt-5 text-sm text-muted">{updates.length} publisher report{updates.length === 1 ? '' : 's'} · Updated {new Date(event.last_updated_at).toLocaleDateString('en-IN', { dateStyle: 'medium' })}</p>
             <StorySinceVisit eventId={id} updates={visitUpdates} />
         </header>
@@ -85,7 +85,7 @@ export default async function StoryPage({ params }: { params: Promise<{ id: stri
                     {image ? <Image src={image} alt="" fill unoptimized priority sizes="(max-width: 1024px) 100vw, 720px" className="object-cover" /> : <NewsFallbackImage seed={id} />}
                 </div>
                 {latest.excerpt && <p className="mt-5 max-w-prose text-base leading-7 text-muted">{stripHtml(latest.excerpt)}</p>}
-                <section className="mt-10 border-t-2 border-ink/85 pt-7" aria-labelledby="timeline-heading">
+                <section className="mt-10 border-t border-hairline pt-7" aria-labelledby="timeline-heading">
                     <h2 id="timeline-heading" className="font-display text-3xl font-bold text-ink">How the story unfolded</h2>
                     <ol className="mt-7 border-l border-hairline pl-6">
                         {updates.map((update, index) => <li key={update.id} className="relative pb-9 last:pb-0">
@@ -98,8 +98,8 @@ export default async function StoryPage({ params }: { params: Promise<{ id: stri
                     </ol>
                 </section>
             </div>
-            <aside className="lg:sticky lg:top-20 lg:self-start">
-                <div className="rounded-xl bg-surface p-5 shadow-[0_10px_35px_-23px_rgba(26,23,18,0.35)] outline outline-1 outline-hairline md:p-7">
+            <aside className="lg:sticky lg:top-[132px] lg:self-start">
+                <div className="rounded-card border border-hairline bg-background p-5 md:p-7">
                     <div className="flex items-center gap-2 text-primary"><Sparkles aria-hidden="true" className="h-5 w-5" /><h2 className="font-display text-2xl font-bold text-ink">The story in brief</h2></div>
                     <p className="mt-3 text-sm leading-6 text-muted">A short summary made from the linked publisher reports.</p>
                     <StorySummaryButton storyId={id} initialSummary={initialSummary} />
@@ -107,5 +107,5 @@ export default async function StoryPage({ params }: { params: Promise<{ id: stri
                 <p className="mt-3 text-[11px] leading-5 text-muted">AI generated text can make mistakes. Check the original reports for full context.</p>
             </aside>
         </div>
-    </main>;
+    </div>;
 }

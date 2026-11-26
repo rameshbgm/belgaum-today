@@ -1,3 +1,4 @@
+import { previewArticles, usesPublicNewsPreview } from '@/lib/public-news-preview';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { ArrowRight, SlidersHorizontal } from 'lucide-react';
@@ -12,7 +13,7 @@ import { TopicPreferences } from '@/components/articles/TopicPreferences';
 import { DailyDigestSignup } from '@/components/articles/DailyDigestSignup';
 import { digestConfigured } from '@/lib/digest';
 import { distinctStories } from '@/lib/story-clusters';
-import { stripHtml, truncate } from '@/lib/utils';
+import { distinctExcerpt, truncate } from '@/lib/utils';
 import { SITE_URL } from '@/lib/site-url';
 import { safeJsonLd } from '@/lib/seo';
 import { reviveSchedulerIfStale } from '@/lib/scheduler/recovery';
@@ -31,14 +32,21 @@ async function readArticles(sql: string, params: unknown[] = []) {
 
 export default async function BriefingPage() {
     void reviveSchedulerIfStale();
-    const editions = await listDailyBriefings(1).catch(() => []);
-    const [latest, ranked, mostRead, ...sections] = await Promise.all([
+    const publicPreview = usesPublicNewsPreview();
+    const editions = publicPreview ? [] : await listDailyBriefings(1).catch(() => []);
+    const [latest, ranked, mostRead, ...sections] = publicPreview ? await Promise.all([
+        previewArticles(undefined, 24).then(distinctStories),
+        Promise.resolve([] as Article[]),
+        Promise.resolve([] as Article[]),
+        ...TOP_LEVEL_CATEGORIES.map(category => previewArticles(category, 6).then(distinctStories)),
+    ]) : await Promise.all([
         readArticles(`SELECT ${fields} FROM public_articles WHERE ${eligible} ORDER BY COALESCE(published_at, created_at) DESC LIMIT 24`),
         readArticles(`SELECT ${fields.split(', ').map(field => `a.${field}`).join(', ')} FROM trending_articles t JOIN public_articles a ON a.id = t.article_id WHERE a.status = 'published' AND a.source_url NOT LIKE 'https://news.google.com/%' ORDER BY t.rank_position LIMIT 12`),
         readArticles(`SELECT ${fields} FROM public_articles WHERE ${eligible} AND view_count > 0 ORDER BY view_count DESC LIMIT 6`),
         ...TOP_LEVEL_CATEGORIES.map(category => readArticles(`SELECT ${fields} FROM public_articles WHERE ${eligible} AND category = ? ORDER BY COALESCE(published_at, created_at) DESC LIMIT 6`, [category])),
     ]);
     const lead = ranked.find(article => article.category === 'india') || sections[0]?.[0] || latest[0];
+    const leadExcerpt = lead ? distinctExcerpt(lead.title, lead.excerpt) : '';
     const supporting = distinctStories([
         ...sections.slice(1, 4).map(articles => articles[0]).filter((article): article is Article => Boolean(article)),
         ...ranked, ...latest,
@@ -58,8 +66,8 @@ export default async function BriefingPage() {
                 <PublisherLink article={lead} className="lead-photo" ariaLabel={lead.title}><NewsPhoto src={lead.featured_image} priority /></PublisherLink>
                 <div className="lead-copy"><Link href={`/${lead.category}`} className="story-category">{CATEGORY_META[lead.category]?.name || 'India'}</Link>
                     <h2><PublisherLink article={lead}>{lead.title}</PublisherLink></h2>
-                    {lead.excerpt && <p className="lead-excerpt">{truncate(stripHtml(lead.excerpt), 220)}</p>}
                     <div className="lead-metadata story-metadata"><PublisherMetadata article={lead} /><ArticleViewCount count={lead.view_count} /></div>
+                    {leadExcerpt && <p className="lead-excerpt">{truncate(leadExcerpt, 220)}</p>}
                 </div>
             </article>
             <div className="briefing-support"><h2>Latest stories</h2>{supporting.map(article => <NewsRow key={article.id} article={article} />)}</div>

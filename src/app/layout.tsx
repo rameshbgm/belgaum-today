@@ -73,28 +73,7 @@ export default async function RootLayout({
 
   return (
     <html lang="en-IN" data-scroll-behavior="smooth" className={`${sora.variable} ${source.variable}`} suppressHydrationWarning>
-      <head>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              (function() {
-                try {
-                  const darkMode = localStorage.getItem('darkMode');
-                  const isDark = darkMode === 'true' || 
-                    (!darkMode && window.matchMedia('(prefers-color-scheme: dark)').matches);
-                  if (isDark) {
-                    document.documentElement.classList.add('dark');
-                  } else {
-                    document.documentElement.classList.remove('dark');
-                  }
-                } catch (e) {}
-              })();
-            `,
-          }}
-        />
-      </head>
       <body className="font-sans antialiased">
-        <div dangerouslySetInnerHTML={{ __html: '<!-- THESIS: A bold cobalt Home cover opens into real publisher-linked reading. OWN-WORLD: Broadcast cobalt #2F4BEB, cool white #F5F7FC, Sora display, Source Sans 3, authentic Belagavi photography. STORY: understand the national and local perspective, open the briefing, explore six categories. FIRST VIEWPORT: Home-first compact navigation, oversized white Make sense of today typography, white Read the briefing action, shaped photographic reveal. FORM: user-approved Make sense of today, grounded structure 4, surface seed 3ea3ae07; responsive photo framing replaces illustrative comp photography with verified heritage. FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance -->' }} />
         <PreviewProvider enabled={preview}>
         <ToastProvider>
           <a href="#main-content" className="skip-link">

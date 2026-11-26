@@ -15,8 +15,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     if (pathname === '/admin/login') return children;
     const logout = async () => { await fetch('/api/auth/logout', { method: 'POST' }); window.location.href = '/admin/login'; };
     return <div className="editor-shell">
+        <div className="editor-chrome glass-surface">
         <header className="editor-header"><div className="editor-header-inner"><Link href="/admin/dashboard" className="wordmark"><BrandLogo /></Link><span className="editor-label">Editorial desk</span><div className="editor-header-actions"><Link href="/" className="icon-button" aria-label="View reader website"><ExternalLink size={19} /></Link><button type="button" onClick={logout} className="icon-button" aria-label="Sign out"><LogOut size={19} /></button></div></div></header>
         <div className="editor-navigation"><nav aria-label="Editorial workspace">{navigation.map(item => <Link key={item.href} href={item.href} aria-current={pathname.startsWith(item.href) ? 'page' : undefined}><item.icon size={16} aria-hidden="true" />{item.label}</Link>)}</nav></div>
+        </div>
         <main id="main-content" className="editor-content">{children}</main>
     </div>;
 }

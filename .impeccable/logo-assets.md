@@ -20,6 +20,10 @@
 
 None.
 
+## Favicon
+
+`src/app/favicon.ico` uses the existing BT monogram from `public/images/logo.jpeg`, matching the mark the user supplied for the favicon. It was cropped and centered on white, then encoded as an ICO with 16, 32, 48, 64, 128, and 256 px RGBA frames. No new artwork was generated.
+
 ## Semantic
 
 None assigned. Parent owns logo placement and responsive sizing in application code.

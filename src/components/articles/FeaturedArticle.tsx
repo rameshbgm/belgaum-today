@@ -40,7 +40,7 @@ export function FeaturedArticle({ article }: FeaturedArticleProps) {
             <div className="relative z-10 p-6 md:p-10 min-h-[400px] md:min-h-[500px] flex flex-col justify-end">
                 {/* Badges */}
                 <div className="flex items-center gap-2 mb-4">
-                    <Badge variant="custom" color="#2F4BEB" size="md">
+                    <Badge variant="custom" color="var(--primary)" size="md">
                         Featured
                     </Badge>
                     <Badge variant="custom" color={categoryMeta.color} size="md">

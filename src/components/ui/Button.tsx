@@ -14,11 +14,11 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     ({ className, variant = 'primary', size = 'md', loading, children, disabled, mutation = false, ...props }, ref) => {
         const preview = useReadOnlyPreview();
-        const baseStyles = 'inline-flex min-h-11 items-center justify-center gap-1.5 font-semibold transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-3 disabled:opacity-45 disabled:cursor-not-allowed rounded-lg';
+        const baseStyles = 'inline-flex min-h-12 items-center justify-center gap-1.5 font-semibold transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-3 disabled:opacity-45 disabled:cursor-not-allowed rounded-full';
 
         const variants = {
-            primary: 'bg-[#2F4BEB] text-white hover:bg-[#243AC4]',
-            secondary: 'bg-ink text-background hover:opacity-90',
+            primary: 'bg-primary text-on-primary hover:bg-primary-hover',
+            secondary: 'bg-soft text-primary hover:bg-primary hover:text-on-primary',
             outline: 'border border-hairline bg-surface text-ink hover:bg-soft',
             ghost: 'text-ink hover:bg-soft',
             danger: 'bg-rose-600 text-white hover:bg-rose-700 focus:ring-rose-500',

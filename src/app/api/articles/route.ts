@@ -1,3 +1,4 @@
+import { fetchPublicNews, usesPublicNewsPreview } from '@/lib/public-news-preview';
 import { NextRequest, NextResponse } from 'next/server';
 import { query } from '@/lib/db';
 import { Article, ApiResponse, PaginatedResponse } from '@/types';
@@ -12,6 +13,22 @@ export const GET = withLogging(async (request: NextRequest) => {
     const limit = parseInt(searchParams.get('limit') || '20');
 
     try {
+        if (usesPublicNewsPreview()) {
+            const params = new URLSearchParams();
+            for (const key of ['category', 'before', 'page', 'limit']) {
+                const value = request.nextUrl.searchParams.get(key);
+                if (value !== null) params.set(key, value);
+            }
+            const validPage = Number.isSafeInteger(page) && page >= 1 && page <= 100000;
+            const validLimit = Number.isSafeInteger(limit) && limit >= 1 && limit <= 50;
+            if (!validPage || !validLimit) {
+                return NextResponse.json({ success: false, error: 'Choose a valid results page.' }, { status: 400 });
+            }
+            params.set('page', String(page));
+            params.set('limit', String(limit));
+            const response = await fetchPublicNews('/api/articles', params);
+            return NextResponse.json(await response.json(), { status: response.status });
+        }
         let sql = `SELECT * FROM public_articles WHERE status = 'published' AND source_url NOT LIKE 'https://news.google.com/%'`;
         const params: unknown[] = [];
 

@@ -80,6 +80,11 @@ export function generateSlug(text: string): string {
     });
 }
 
+export function distinctExcerpt(title: string, excerpt: string | null | undefined): string {
+    const text = stripHtml(excerpt || '');
+    return text.toLowerCase() === stripHtml(title).toLowerCase() ? '' : text;
+}
+
 // Truncate text with ellipsis
 export function truncate(text: string, length: number): string {
     if (text.length <= length) return text;

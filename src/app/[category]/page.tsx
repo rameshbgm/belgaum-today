@@ -1,3 +1,4 @@
+import { previewArticles, usesPublicNewsPreview } from '@/lib/public-news-preview';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { query } from '@/lib/db';
@@ -14,6 +15,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return { title: `${meta.name} News`, description: meta.description, alternates: { canonical: `/${category}` }, openGraph: { title: `${meta.name} News | Belgaum Today`, description: meta.description, url: `/${category}` } };
 }
 async function getArticles(category: Category, trending = false): Promise<Article[]> {
+    if (usesPublicNewsPreview()) return trending ? [] : distinctStories(await previewArticles(category));
     try {
         const rows = await query<Article[]>(trending
             ? `SELECT a.* FROM trending_articles t JOIN public_articles a ON t.article_id = a.id

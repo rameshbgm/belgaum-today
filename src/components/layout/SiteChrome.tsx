@@ -14,7 +14,7 @@ export function SiteChrome({ children, footer, advertisements }: {
     if (pathname.startsWith('/admin')) return children;
     return <>
         {advertisements}
-        <div className="min-h-screen flex flex-col bg-background">
+        <div className="min-h-screen flex flex-col bg-surface">
             <Header />
             <main id="main-content" className="flex-1">{children}</main>
             {footer}

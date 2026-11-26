@@ -7,7 +7,7 @@ import { CATEGORY_META, TOP_LEVEL_CATEGORIES } from '@/types';
 import { ArchiveResults } from '@/components/articles/ArchiveResults';
 import { useArchiveSearch } from '@/components/articles/useArchiveSearch';
 
-const fieldClass = 'min-h-11 w-full min-w-0 rounded-md border border-hairline bg-surface px-3 py-2 text-base text-ink';
+const fieldClass = 'form-field w-full';
 
 function SearchForm({ params }: { params: string }) {
     const router = useRouter();
@@ -24,7 +24,7 @@ function SearchForm({ params }: { params: string }) {
         return () => window.clearTimeout(timer);
     }, []);
     return <>
-        <form className="mb-8 rounded-xl bg-surface p-5 sm:p-7" onSubmit={event => {
+        <form className="mb-8 rounded-card bg-background p-4 sm:p-7" onSubmit={event => {
             event.preventDefault();
             const fields = new FormData(event.currentTarget);
             const next = new URLSearchParams();
@@ -51,7 +51,7 @@ function SearchForm({ params }: { params: string }) {
             <div className="flex flex-col gap-3 sm:flex-row">
                 <input id="news-query" name="q" type="search" maxLength={200} defaultValue={initial.get('q') || ''}
                     placeholder="Headlines, reports or publishers" className={`${fieldClass} flex-1`} />
-                <button type="submit" className="min-h-11 rounded-md bg-primary-hover px-6 py-2 font-semibold text-white hover:opacity-90">Search</button>
+                <button type="submit" className="primary-action">Search</button>
             </div>
             <div className="mt-5 grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="min-w-0"><label htmlFor="search-category" className="mb-1.5 block text-sm font-medium">Category</label>
@@ -97,8 +97,10 @@ function SearchContent() {
     const enabled = ['q', 'category', 'startDate', 'endDate', 'sortBy', 'page'].some(key => search.has(key));
     const result = useArchiveSearch(params, enabled);
     return <div className="container mx-auto min-w-0 px-4 py-6 sm:py-8">
-        <h1 className="mb-2 font-display text-3xl font-bold text-ink md:text-4xl">Search news</h1>
-        <p className="mb-7 text-muted">Find a headline, explore a topic, or revisit a report.</p>
+        <header className="archive-header mb-6">
+            <h1>Search news</h1>
+            <p>Find a headline, explore a topic, or revisit a report.</p>
+        </header>
         <SearchForm key={params} params={params} />
         {enabled ? <section aria-label="Search results">
             {search.get('q') && <h2 className="mb-4 break-words font-display text-xl text-ink">Results for “{search.get('q')}”</h2>}

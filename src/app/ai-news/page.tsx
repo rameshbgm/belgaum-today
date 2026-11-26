@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowUpRight, Newspaper, Sparkles } from 'lucide-react';
+import { ArrowUpRight, Newspaper } from 'lucide-react';
 import { query } from '@/lib/db';
 import { stripHtml, truncate } from '@/lib/utils';
 import { NewsFallbackImage } from '@/components/articles';
@@ -56,18 +56,15 @@ export default async function AiNewsPage() {
     const stories = await getTrackedStories();
     const [lead, ...otherStories] = stories;
 
-    return <main className="container mx-auto px-4 pb-20 pt-9 md:pt-14">
-        <header className="flex flex-col gap-4 border-b-2 border-ink/85 pb-7 md:flex-row md:items-end md:justify-between md:pb-9">
-            <div>
-                <div className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary text-white"><Sparkles aria-hidden="true" className="h-5 w-5" /></div>
-                <h1 className="font-display text-4xl font-bold leading-none text-ink md:text-6xl">AI News</h1>
-            </div>
-            <p className="max-w-sm text-sm leading-6 text-muted">One developing story selected from each news category. Open a story for its timeline and AI summary.</p>
+    return <div className="container mx-auto px-4 pb-20 sm:px-6">
+        <header className="archive-header">
+            <h1>AI News</h1>
+            <p>One developing story selected from each news category. Open a story for its timeline and AI summary.</p>
         </header>
 
         {lead ? <>
             <section aria-labelledby="lead-story" className="grid gap-0 border-b border-hairline py-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)] lg:py-10">
-                <Link href={`/story/${lead.id}`} className="group relative block aspect-[16/10] overflow-hidden bg-hairline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-accent lg:aspect-[4/3]">
+                <Link href={`/story/${lead.id}`} className="group relative block aspect-[16/10] overflow-hidden rounded-card bg-hairline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-accent lg:aspect-[4/3]">
                     {lead.image ? <Image src={lead.image} alt="" fill unoptimized priority sizes="(max-width: 1024px) 100vw, 60vw" className="object-cover transition-transform duration-500 group-hover:scale-[1.03]" /> : <NewsFallbackImage seed={lead.id} />}
                     <span className="absolute bottom-4 left-4 bg-background px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.15em] text-primary">{lead.category}</span>
                 </Link>
@@ -86,7 +83,7 @@ export default async function AiNewsPage() {
                 <div className="mt-6 grid gap-x-7 gap-y-10 sm:grid-cols-2 xl:grid-cols-3">
                     {otherStories.map(story => <Link key={story.id} href={`/story/${story.id}`} className="group block border-t border-ink/70 pt-4 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-accent">
                         <article>
-                            <div className="relative aspect-[16/10] overflow-hidden bg-hairline">
+                            <div className="relative aspect-[16/10] overflow-hidden rounded-card bg-hairline">
                                 {story.image ? <Image src={story.image} alt="" fill unoptimized sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw" className="object-cover transition-transform duration-500 group-hover:scale-[1.03]" /> : <NewsFallbackImage seed={story.id} />}
                             </div>
                             <p className="mt-4 text-[11px] font-bold uppercase tracking-[0.16em] text-primary">{story.category} <span className="px-1 text-hairline">·</span> {story.report_count} report{story.report_count === 1 ? '' : 's'}</p>
@@ -105,5 +102,5 @@ export default async function AiNewsPage() {
         </section>}
 
         <p className="mt-12 border-t border-hairline pt-3 text-[11px] leading-5 text-muted">AI generated text can make mistakes. The summary is hidden until you open a story; check its linked publisher reports for full context.</p>
-    </main>;
+    </div>;
 }

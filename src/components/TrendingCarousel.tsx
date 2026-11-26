@@ -41,9 +41,9 @@ export function TrendingCarousel({ articles, accentColor = 'saffron' }: Trending
 
     const colorMap: Record<string, { badge: string; btn: string; dot: string; gradient: string }> = {
         saffron: {
-            badge: 'bg-[#2F4BEB]',
+            badge: 'bg-primary',
             btn: 'text-[#D8E0FF] hover:text-[#FB923C]',
-            dot: 'bg-[#2F4BEB]',
+            dot: 'bg-primary',
             gradient: 'from-[#101C31] via-black/80',
         },
         orange: {

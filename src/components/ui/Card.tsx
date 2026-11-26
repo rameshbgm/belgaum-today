@@ -12,7 +12,7 @@ export function Card({ children, className, hover = false, gradient = false }: C
     return (
         <div
             className={cn(
-                'rounded-lg overflow-hidden',
+                'rounded-card overflow-hidden',
                 'bg-surface',
                 'border border-hairline',
                 hover && 'transition-colors duration-150 hover:border-primary/40',

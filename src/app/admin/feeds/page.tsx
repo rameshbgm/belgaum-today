@@ -374,21 +374,21 @@ export default function RSSFeedsPage() {
     };
 
     const categoryColors: Record<string, string> = {
-        india: '#2F4BEB',
-        business: '#2F4BEB',
-        technology: '#2F4BEB',
-        entertainment: '#2F4BEB',
-        sports: '#2F4BEB',
-        belgaum: '#2F4BEB',
-        travel: '#2F4BEB',
-        science: '#2F4BEB',
-        health: '#2F4BEB',
-        lifestyle: '#2F4BEB',
-        food: '#2F4BEB',
-        education: '#2F4BEB',
-        environment: '#2F4BEB',
-        culture: '#2F4BEB',
-        finance: '#2F4BEB',
+        india: 'var(--primary)',
+        business: 'var(--primary)',
+        technology: 'var(--primary)',
+        entertainment: 'var(--primary)',
+        sports: 'var(--primary)',
+        belgaum: 'var(--primary)',
+        travel: 'var(--primary)',
+        science: 'var(--primary)',
+        health: 'var(--primary)',
+        lifestyle: 'var(--primary)',
+        food: 'var(--primary)',
+        education: 'var(--primary)',
+        environment: 'var(--primary)',
+        culture: 'var(--primary)',
+        finance: 'var(--primary)',
     };
 
     // Filter and sort feeds
