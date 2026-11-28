@@ -14,6 +14,17 @@ import { formatDate, formatNumber } from '@/lib/utils';
 
 type ArticleStatus = 'all' | 'draft' | 'published' | 'archived';
 
+function getCategoryMeta(category: unknown) {
+    if (typeof category === 'string' && Object.hasOwn(CATEGORY_META, category)) {
+        return CATEGORY_META[category as Category];
+    }
+
+    return {
+        name: typeof category === 'string' && category.trim() ? category : 'Uncategorized',
+        color: '#6B6B66',
+    };
+}
+
 export default function AdminArticlesPage() {
     return <Suspense fallback={<p role="status">Loading articles…</p>}><AdminArticles /></Suspense>;
 }
@@ -262,7 +273,9 @@ function AdminArticles() {
                                     </td>
                                 </tr>
                             ) : (
-                                filteredArticles.map((article) => (
+                                filteredArticles.map((article) => {
+                                    const categoryMeta = getCategoryMeta(article.category);
+                                    return (
                                     <tr key={article.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/50">
                                         <td className="px-4 py-4">
                                             <input
@@ -284,8 +297,8 @@ function AdminArticles() {
                                             <span className="text-xs text-gray-500">{article.source_name}</span>
                                         </td>
                                         <td className="px-4 py-4">
-                                            <Badge variant="custom" color={CATEGORY_META[article.category].color} size="sm">
-                                                {CATEGORY_META[article.category].name}
+                                            <Badge variant="custom" color={categoryMeta.color} size="sm">
+                                                {categoryMeta.name}
                                             </Badge>
                                         </td>
                                         <td className="px-4 py-4">
@@ -318,7 +331,8 @@ function AdminArticles() {
                                             </div>
                                         </td>
                                     </tr>
-                                ))
+                                    );
+                                })
                             )}
                         </tbody>
                     </table>
