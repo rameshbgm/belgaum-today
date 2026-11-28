@@ -20,7 +20,7 @@ export interface Article {
   created_at: Date;
   updated_at: Date;
   tags?: Tag[];
-  discovery_method?: 'openai_web' | null;
+  discovery_method?: 'openai_web' | 'manual_editor' | null;
 }
 
 export type Category =

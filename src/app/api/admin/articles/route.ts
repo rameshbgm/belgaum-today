@@ -4,7 +4,8 @@ import { getCurrentUser } from '@/lib/auth';
 import { withLogging } from '@/lib/withLogging';
 import { generateSlug, calculateReadingTime } from '@/lib/utils';
 import { FEED_CATEGORIES } from '@/types';
-import { assertSourcePolicyConfigured, hasNonEnglishScript, isBlockedSource } from '@/lib/source-policy';
+import { assertSourcePolicyConfigured, hasNonEnglishScript, isBlockedSource, normalizePublisherDomain, publisherDomainUrl, publisherUrl } from '@/lib/source-policy';
+import { createHash } from 'node:crypto';
 
 export const dynamic = 'force-dynamic';
 
@@ -95,10 +96,12 @@ export const POST = withLogging(async (request: NextRequest) => {
             status = 'draft',
             featured = false,
             is_blog = false,
+            manual_ai = false,
             tags = [],
         } = body;
 
-        if (is_blog !== true) {
+        const isManualAi = manual_ai === true && category === 'ai';
+        if (is_blog !== true && !isManualAi) {
             return NextResponse.json({ success: false, error: 'News articles come only from admin-added RSS feeds' }, { status: 405 });
         }
 
@@ -112,11 +115,34 @@ export const POST = withLogging(async (request: NextRequest) => {
             return NextResponse.json({ success: false, error: 'Category is required' }, { status: 400 });
         }
 
-        const slug = generateSlug(title);
+        if (!['draft', 'published'].includes(status)) {
+            return NextResponse.json({ success: false, error: 'Choose draft or published status.' }, { status: 400 });
+        }
+        const cleanImage = featured_image ? publisherUrl(featured_image) : null;
+        if (featured_image && (!cleanImage || cleanImage.length > 500)) {
+            return NextResponse.json({ success: false, error: 'Enter a valid image URL.' }, { status: 422 });
+        }
+        const cleanSourceUrl = isManualAi ? publisherUrl(source_url) : publisherUrl(source_url || `https://belgaum.today/blog/${generateSlug(title)}`);
+        const sourceName = isManualAi ? String(body.source_name || '').trim() : 'Belgaum Today';
+        const sourceHost = cleanSourceUrl ? normalizePublisherDomain(new URL(cleanSourceUrl).hostname) : null;
+        const publisherLink = cleanSourceUrl && sourceHost ? publisherDomainUrl(cleanSourceUrl, sourceHost) : null;
+        if (isManualAi && (!sourceName || !publisherLink || !cleanSourceUrl?.startsWith('https://'))) {
+            return NextResponse.json({ success: false, error: 'Add a publisher name and a direct HTTPS article link.' }, { status: 422 });
+        }
+        if (excerpt && String(excerpt).length > 480) {
+            return NextResponse.json({ success: false, error: 'The description must be 480 characters or fewer.' }, { status: 422 });
+        }
+        const slug = isManualAi
+            ? `${generateSlug(title)}-${createHash('sha256').update(cleanSourceUrl!).digest('hex').slice(0, 8)}`
+            : generateSlug(title);
         const readingTime = calculateReadingTime(content);
-        const publishedAt = status === 'published' ? new Date() : null;
-        const finalSourceName = 'Belgaum Today';
-        const finalSourceUrl = source_url || `https://belgaum.today/blog/${slug}`;
+        const requestedDate = isManualAi && typeof body.published_at === 'string' ? new Date(body.published_at) : null;
+        if (isManualAi && (!requestedDate || !Number.isFinite(requestedDate.getTime()) || requestedDate.getUTCFullYear() < 1970 || requestedDate.getUTCFullYear() >= 2038)) {
+            return NextResponse.json({ success: false, error: 'Enter a valid publication date and time.' }, { status: 422 });
+        }
+        const publishedAt = isManualAi ? requestedDate : status === 'published' ? new Date() : null;
+        const finalSourceName = sourceName;
+        const finalSourceUrl = cleanSourceUrl || `https://belgaum.today/blog/${slug}`;
         assertSourcePolicyConfigured();
         if (!FEED_CATEGORIES.includes(category) || hasNonEnglishScript(title) ||
             isBlockedSource(finalSourceUrl, `${finalSourceName} ${title}`)) {
@@ -126,17 +152,20 @@ export const POST = withLogging(async (request: NextRequest) => {
         const id = await insert(
             `INSERT INTO articles
                 (title, slug, excerpt, content, featured_image, category, source_name, source_url,
-                 status, featured, ai_generated, requires_review, reading_time, published_at, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, FALSE, FALSE, ?, ?, NOW(), NOW())`,
+                 publisher_domain, discovery_method, status, featured, ai_generated, requires_review,
+                 reading_time, published_at, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, FALSE, FALSE, ?, ?, NOW(), NOW())`,
             [
                 title.trim(),
                 slug,
                 excerpt || title.substring(0, 150),
                 content,
-                featured_image || null,
+                cleanImage,
                 category,
                 finalSourceName,
                 finalSourceUrl,
+                isManualAi ? sourceHost : null,
+                isManualAi ? 'manual_editor' : null,
                 status,
                 featured ? 1 : 0,
                 readingTime,

@@ -41,6 +41,15 @@ const descriptions: Record<string, string> = {
     belgaum: 'Stories from closer to home.',
 };
 
+const homeSections = [
+    ...TOP_LEVEL_CATEGORIES.map(category => ({
+        href: `/${category}`,
+        name: CATEGORY_META[category].name,
+        description: descriptions[category],
+    })),
+    { href: '/briefing', name: "Today's briefing", description: 'A daily read of the stories that matter.' },
+];
+
 const aiRankedInCategory = cache(async (category: string): Promise<Article[]> => {
     if (usesPublicNewsPreview()) return distinctStories(await previewArticles(category, 12));
     try {
@@ -124,7 +133,7 @@ export default async function HomePage() {
         <section id="explore" className="home-discover" aria-labelledby="home-discover-heading">
             <div className="container home-discover-inner">
                 <h2 id="home-discover-heading">Browse by section</h2>
-                <nav className="home-category-index" aria-label="Explore news categories">{TOP_LEVEL_CATEGORIES.map(category => <Link key={category} href={`/${category}`}><div><span>{CATEGORY_META[category].name}</span><p>{descriptions[category]}</p></div><ArrowUpRight size={26} aria-hidden="true" /></Link>)}</nav>
+                <nav className="home-category-index" aria-label="Explore news sections">{homeSections.map(section => <Link key={section.href} href={section.href}><div><span>{section.name}</span><p>{section.description}</p></div><ArrowUpRight size={26} aria-hidden="true" /></Link>)}</nav>
             </div>
         </section>
 
