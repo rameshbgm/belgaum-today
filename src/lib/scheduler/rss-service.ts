@@ -5,6 +5,7 @@ import { publisherUrl, assertSourcePolicyConfigured } from '@/lib/source-policy'
 import { generateSlug, calculateReadingTime } from '@/lib/utils';
 import { fileLogger } from '@/lib/fileLogger';
 import { isBelgaumStory } from '@/lib/local-news';
+import { isAiLab, isAiNews } from '@/lib/ai-news-topics';
 
 type FetchItemLog = {
     title: string;
@@ -106,14 +107,25 @@ export async function runRssFetch(options: {
                     continue;
                 }
 
-                const localStory = isBelgaumStory(item.title, item.description);
-                const existing = await query<Array<{ id: number; status: string; feed_id: number | null; geo_status: string; category: string }>>(
-                    'SELECT id, status, feed_id, geo_status, category FROM articles WHERE source_url IN (?, ?) LIMIT 1',
+                const aiFeed = feed.category === 'ai';
+                if (aiFeed && !isAiLab(feed.publisher_domain || '') && !isAiNews(item.title, item.description)) {
+                    feedSkipped++;
+                    itemLogs.push({ title: item.title, url: sourceLink, pubDate: item.pubDate, action: 'skipped', skipReason: 'not_ai_news' });
+                    continue;
+                }
+                const localStory = !aiFeed && isBelgaumStory(item.title, item.description);
+                const existing = await query<Array<{ id: number; status: string; feed_id: number | null; geo_status: string; category: string; discovery_method: string | null }>>(
+                    'SELECT id, status, feed_id, geo_status, category, discovery_method FROM articles WHERE source_url IN (?, ?) LIMIT 1',
                     [item.link, sourceLink]
                 );
 
                 if (existing.length > 0) {
                     const article = existing[0];
+                    if (article.discovery_method === 'openai_web') {
+                        feedSkipped++;
+                        itemLogs.push({ title: item.title, url: sourceLink, pubDate: item.pubDate, action: 'skipped', skipReason: 'already_ingested', articleId: article.id });
+                        continue;
+                    }
                     // Local reports can arrive through statewide or national
                     // publisher feeds; promote explicit Belagavi mentions into
                     // the local section even when the article was already seen.

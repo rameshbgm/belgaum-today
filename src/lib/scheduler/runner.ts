@@ -1,5 +1,5 @@
 import { fileLogger } from '@/lib/fileLogger';
-import { AI_INTERVAL_MS, AI_JOB, RSS_INTERVAL_MS, RSS_JOB } from './constants';
+import { AI_INTERVAL_MS, AI_JOB, AI_NEWS_INTERVAL_MS, AI_NEWS_JOB, AI_NEWS_MIN_INTERVAL_MS, RSS_INTERVAL_MS, RSS_JOB } from './constants';
 import { beatError, beatSuccess, claimDueHeartbeat } from './heartbeat';
 
 let rssRunning = false;
@@ -46,5 +46,27 @@ export async function runAiIfDue(triggeredBy = 'scheduler'): Promise<ScheduledRe
 
 export async function runDueSchedulers(triggeredBy = 'scheduler'): Promise<void> {
     await runRssIfDue(triggeredBy).catch(() => undefined);
+    await runAiNewsIfDue().catch(() => undefined);
     await runAiIfDue(triggeredBy).catch(() => undefined);
+}
+
+export async function runAiNewsIfDue(manual = false) {
+    const { aiDiscoveryConfigured, runAiNewsDiscovery } = await import('./ai-news-discovery');
+    if (!aiDiscoveryConfigured) return { ran: false, reason: 'disabled' } as const;
+    if (!(await claimDueHeartbeat(AI_NEWS_JOB, manual ? AI_NEWS_MIN_INTERVAL_MS : AI_NEWS_INTERVAL_MS))) {
+        return { ran: false, reason: 'not-due' } as const;
+    }
+    try {
+        const { query } = await import('@/lib/db');
+        await query('SELECT discovery_method FROM articles LIMIT 0');
+        const result = await runAiNewsDiscovery(manual ? false : undefined);
+        await beatSuccess(AI_NEWS_JOB);
+        fileLogger.info('ai', 'AI news discovery finished', { manual, ...result });
+        return { ran: true, result } as const;
+    } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        await beatError(message, AI_NEWS_JOB);
+        fileLogger.error('ai', 'AI news discovery failed', { manual, error: message });
+        throw error;
+    }
 }

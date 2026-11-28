@@ -1,11 +1,12 @@
 "use client";
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, FileText, Rss, Database, Brain, ExternalLink, LogOut } from 'lucide-react';
+import { LayoutDashboard, FileText, Rss, Database, Brain, ExternalLink, LogOut, Newspaper } from 'lucide-react';
 import { BrandLogo } from '@/components/layout/BrandLogo';
 const navigation = [
     { href: '/admin/dashboard', label: 'Overview', icon: LayoutDashboard },
     { href: '/admin/articles', label: 'Articles', icon: FileText },
+    { href: '/admin/ai-news', label: 'AI News', icon: Newspaper },
     { href: '/admin/feeds', label: 'Publisher feeds', icon: Rss },
     { href: '/admin/rss-logs', label: 'Feed activity', icon: Database },
     { href: '/admin/agents-log', label: 'AI activity', icon: Brain },

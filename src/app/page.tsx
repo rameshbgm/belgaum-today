@@ -14,7 +14,7 @@ import { TrackingProvider } from '@/components/TrackingProvider';
 import { query } from '@/lib/db';
 import { distinctStories } from '@/lib/story-clusters';
 import { reviveSchedulerIfStale } from '@/lib/scheduler/recovery';
-import { Article, CATEGORY_META, TOP_LEVEL_CATEGORIES } from '@/types';
+import { Article, CATEGORY_META, TOP_LEVEL_CATEGORIES, type Category } from '@/types';
 import { dateFromBriefing, listDailyBriefings } from '@/lib/daily-briefings';
 import { publisher, safeJsonLd } from '@/lib/seo';
 import { SITE_URL } from '@/lib/site-url';
@@ -32,6 +32,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const descriptions: Record<string, string> = {
+    ai: 'Model releases, research and AI policy around the world.',
     india: 'The national conversation.',
     business: 'Markets, enterprise and the economy.',
     technology: 'Ideas shaping what comes next.',
@@ -57,30 +58,32 @@ const aiRankedInCategory = cache(async (category: string): Promise<Article[]> =>
     }
 });
 
-async function latestLocalStory(): Promise<Article | undefined> {
-    if (usesPublicNewsPreview()) return (await previewArticles('belgaum', 1))[0];
+async function latestInCategory(category: Category): Promise<Article | undefined> {
+    if (usesPublicNewsPreview()) return (await previewArticles(category, 1))[0];
     try {
         const rows = await query<Article[]>(`SELECT * FROM public_articles
-            WHERE status = 'published' AND category = 'belgaum'
+            WHERE status = 'published' AND category = ?
             AND source_url NOT LIKE 'https://news.google.com/%'
-            ORDER BY COALESCE(published_at, created_at) DESC LIMIT 1`);
+            ORDER BY COALESCE(published_at, created_at) DESC LIMIT 1`, [category]);
         return rows[0];
     } catch (error) {
-        console.error('Local headlines unavailable:', error instanceof Error ? error.message : error);
+        console.error(`Headlines unavailable for ${category}:`, error instanceof Error ? error.message : error);
         return undefined;
     }
 }
 
 export default async function HomePage() {
     void reviveSchedulerIfStale();
-    const [sections, localStory, editions] = await Promise.all([
+    const [sections, localStory, aiStory, editions] = await Promise.all([
         Promise.all(['india', 'business', 'technology'].map(aiRankedInCategory)),
-        latestLocalStory(),
+        latestInCategory('belgaum'),
+        latestInCategory('ai'),
         usesPublicNewsPreview() ? [] : listDailyBriefings(1).catch(() => []),
     ]);
     const [india, business, technology] = sections;
     // Keep the first briefing story distinct from the lead visible on arrival.
-    const previews = [india[1] ?? india[0], business[0], technology[0]].filter(Boolean);
+    const previews = [india[1] ?? india[0], business[0], technology[0], aiStory]
+        .filter((article): article is Article => Boolean(article));
     const coverStories = india.slice(0, 5).map(({ id, title, featured_image, source_name, source_url, published_at, created_at, view_count }) => ({
         id, title, featured_image, source_name, source_url, published_at, created_at, view_count,
     }));
@@ -106,7 +109,7 @@ export default async function HomePage() {
                     <div className="home-empty" role="status"><h2>Top stories are temporarily unavailable</h2><Link href="/india" className="text-action">Browse India news <ArrowRight size={18} aria-hidden="true" /></Link></div>}
                 <section className="home-briefing" aria-labelledby="home-briefing-heading">
                     <h2 id="home-briefing-heading">Today&rsquo;s briefing</h2>
-                    <p>{usesPublicNewsPreview() ? 'Recent reports' : 'AI-selected stories'} from India, business and technology.</p>
+                    <p>Key stories from India, business, technology and AI.</p>
                     {previews.length ? previews.map(article => <NewsRow key={article.id} article={article} excerpt={false} />) :
                         <p role="status">Briefing highlights are temporarily unavailable.</p>}
                     <div className="home-edition-links">

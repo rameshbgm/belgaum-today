@@ -9,6 +9,8 @@ import { query } from '@/lib/db';
 import { sanitizeArticleContent } from '@/lib/utils';
 import type { Article } from '@/types';
 import { NewsFallbackImage } from '@/components/articles';
+import { PublisherMetadata } from '@/components/articles/PublisherMetadata';
+import { CATEGORY_META } from '@/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,7 +33,10 @@ export default async function AdminArticlePreview({ params }: { params: Promise<
             Admin preview · {article.status} · Opening this page does not count as a reader view.
         </div>
         <header>
-            <p className="text-xs font-bold uppercase tracking-[0.15em] text-primary">{article.category} · {article.source_name}</p>
+            <div className="flex flex-wrap items-baseline gap-3">
+                <span className="text-xs font-bold uppercase tracking-[0.15em] text-primary">{CATEGORY_META[article.category]?.name || 'News'}</span>
+                <PublisherMetadata article={article} />
+            </div>
             <h1 className="mt-3 font-display text-3xl font-bold leading-tight text-ink md:text-5xl">{article.title}</h1>
             {article.excerpt && <p className="mt-5 max-w-3xl text-lg leading-7 text-muted">{article.excerpt}</p>}
         </header>

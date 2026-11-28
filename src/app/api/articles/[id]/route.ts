@@ -83,8 +83,8 @@ export const PUT = withLogging(async (request: NextRequest, context: { params: P
         } = body;
 
         assertSourcePolicyConfigured();
-        const existingArticle = await query<Array<{ title: string; category: string; source_name: string; source_url: string; publisher_domain: string | null }>>(
-            'SELECT title, category, source_name, source_url, publisher_domain FROM articles WHERE id = ? LIMIT 1', [id]
+        const existingArticle = await query<Array<{ title: string; category: string; source_name: string; source_url: string; publisher_domain: string | null; discovery_method: string | null }>>(
+            'SELECT title, category, source_name, source_url, publisher_domain, discovery_method FROM articles WHERE id = ? LIMIT 1', [id]
         );
         if (!existingArticle[0]) return NextResponse.json({ success: false, error: 'Article not found' }, { status: 404 });
         if (source_url !== undefined && existingArticle[0].publisher_domain && !publisherDomainUrl(source_url, existingArticle[0].publisher_domain)) {
@@ -104,8 +104,10 @@ export const PUT = withLogging(async (request: NextRequest, context: { params: P
         if (title !== undefined) {
             updates.push('title = ?');
             values.push(title);
-            updates.push('slug = ?');
-            values.push(generateSlug(title));
+            if (!existingArticle[0].discovery_method && title !== existingArticle[0].title) {
+                updates.push('slug = ?');
+                values.push(generateSlug(title));
+            }
         }
         if (excerpt !== undefined) {
             updates.push('excerpt = ?');
@@ -140,7 +142,7 @@ export const PUT = withLogging(async (request: NextRequest, context: { params: P
             // Set published_at when publishing
             if (status === 'published') {
                 updates.push('published_at = COALESCE(published_at, NOW())');
-            } else if (status === 'draft') {
+            } else if (status === 'draft' && nextCategory !== 'ai' && !existingArticle[0].discovery_method) {
                 updates.push('published_at = NULL');
             }
         }
@@ -156,9 +158,9 @@ export const PUT = withLogging(async (request: NextRequest, context: { params: P
             updates.push('ai_confidence = ?');
             values.push(ai_confidence);
         }
-        if (requires_review !== undefined) {
+        if (requires_review !== undefined || (status === 'published' && existingArticle[0].discovery_method)) {
             updates.push('requires_review = ?');
-            values.push(requires_review);
+            values.push(status === 'published' && existingArticle[0].discovery_method ? false : requires_review);
         }
 
         if (updates.length === 0) {

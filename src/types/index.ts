@@ -20,9 +20,11 @@ export interface Article {
   created_at: Date;
   updated_at: Date;
   tags?: Tag[];
+  discovery_method?: 'openai_web' | null;
 }
 
 export type Category =
+  | 'ai'
   | 'india'
   | 'world'
   | 'business'
@@ -41,13 +43,13 @@ export type Category =
   | 'finance';
 
 export const FEED_CATEGORIES: Category[] = [
-  'belgaum', 'india', 'business', 'technology', 'sports',
+  'ai', 'belgaum', 'india', 'business', 'technology', 'sports',
   'entertainment', 'travel', 'science', 'health', 'lifestyle', 'food',
   'education', 'environment', 'culture', 'finance',
 ];
 
 export const TOP_LEVEL_CATEGORIES: Category[] = [
-  'india', 'business', 'technology', 'sports', 'entertainment', 'belgaum',
+  'ai', 'india', 'business', 'technology', 'sports', 'entertainment', 'belgaum',
 ];
 
 export type ArticleStatus = 'draft' | 'published' | 'archived';
@@ -170,6 +172,11 @@ export interface SearchFilters {
 
 // Category Metadata
 export const CATEGORY_META: Record<Category, { name: string; description: string; color: string }> = {
+  ai: {
+    name: 'AI',
+    description: 'AI models, research, business and policy from India and around the world',
+    color: '#2338B7'
+  },
   india: {
     name: 'India',
     description: 'Latest news from across India',
@@ -251,3 +258,7 @@ export const CATEGORY_META: Record<Category, { name: string; description: string
     color: '#2F4BEB'
   },
 };
+
+export const NEWS_NAV_CATEGORIES = TOP_LEVEL_CATEGORIES.map(category => ({
+  href: `/${category}`, label: CATEGORY_META[category].name,
+}));

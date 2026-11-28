@@ -1,9 +1,9 @@
 'use client';
 
 import { useReadOnlyPreview } from '@/components/PreviewProvider';
-import { useState, useEffect } from 'react';
+import { Suspense, useState, useEffect } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
     Plus, Search, Filter, Edit2, Trash2, Eye, EyeOff,
     MoreVertical, ChevronLeft, ChevronRight, Sparkles
@@ -15,15 +15,26 @@ import { formatDate, formatNumber } from '@/lib/utils';
 type ArticleStatus = 'all' | 'draft' | 'published' | 'archived';
 
 export default function AdminArticlesPage() {
+    return <Suspense fallback={<p role="status">Loading articles…</p>}><AdminArticles /></Suspense>;
+}
+
+function AdminArticles() {
     const preview = useReadOnlyPreview();
     const router = useRouter();
+    const filters = useSearchParams();
+    const initialCategory = filters.get('category');
+    const initialStatus = filters.get('status');
     const { showToast } = useToast();
 
     const [articles, setArticles] = useState<Article[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [search, setSearch] = useState('');
-    const [statusFilter, setStatusFilter] = useState<ArticleStatus>('all');
-    const [categoryFilter, setCategoryFilter] = useState<Category | ''>('');
+    const [statusFilter, setStatusFilter] = useState<ArticleStatus>(
+        initialStatus === 'draft' || initialStatus === 'published' || initialStatus === 'archived' ? initialStatus : 'all',
+    );
+    const [categoryFilter, setCategoryFilter] = useState<Category | ''>(
+        initialCategory && Object.hasOwn(CATEGORY_META, initialCategory) ? initialCategory as Category : '',
+    );
     const [selectedIds, setSelectedIds] = useState<number[]>([]);
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
@@ -39,19 +50,13 @@ export default function AdminArticlesPage() {
             params.set('page', String(page));
             params.set('limit', '10');
             if (categoryFilter) params.set('category', categoryFilter);
+            if (statusFilter !== 'all') params.set('status', statusFilter);
 
             const response = await fetch(`/api/admin/articles?${params.toString()}`);
             const data = await response.json();
 
             if (data.success) {
-                let items = data.data.items;
-
-                // Client-side status filter (since our mock doesn't support it server-side)
-                if (statusFilter !== 'all') {
-                    items = items.filter((a: Article) => a.status === statusFilter);
-                }
-
-                setArticles(items ?? []);
+                setArticles(data.data.items ?? []);
                 setTotalPages(data.data.totalPages ?? 1);
             }
         } catch (error) {
@@ -90,19 +95,20 @@ export default function AdminArticlesPage() {
         }
 
         try {
+            let completed = 0;
             for (const id of selectedIds) {
-                if (action === 'delete') {
-                    await fetch(`/api/admin/articles/${id}`, { method: 'DELETE' });
-                } else {
-                    await fetch(`/api/admin/articles/${id}`, {
+                const response = action === 'delete'
+                    ? await fetch(`/api/admin/articles/${id}`, { method: 'DELETE' })
+                    : await fetch(`/api/admin/articles/${id}`, {
                         method: 'PUT',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ status: action === 'publish' ? 'published' : 'archived' }),
                     });
-                }
+                if (response.ok) completed++;
             }
 
-            showToast(`Successfully ${action}ed ${selectedIds.length} articles`, 'success');
+            const verb = { publish: 'Published', archive: 'Archived', delete: 'Deleted' }[action];
+            showToast(`${verb} ${completed} of ${selectedIds.length} selected articles.`, completed === selectedIds.length ? 'success' : 'error');
             setSelectedIds([]);
             fetchArticles();
         } catch (error) {
@@ -167,7 +173,7 @@ export default function AdminArticlesPage() {
                         <div className="flex gap-3">
                             <select
                                 value={statusFilter}
-                                onChange={(e) => setStatusFilter(e.target.value as ArticleStatus)}
+                                onChange={(e) => { setStatusFilter(e.target.value as ArticleStatus); setPage(1); setSelectedIds([]); }}
                                 className="px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-sm"
                             >
                                 <option value="all">All Status</option>
@@ -177,7 +183,7 @@ export default function AdminArticlesPage() {
                             </select>
                             <select
                                 value={categoryFilter}
-                                onChange={(e) => setCategoryFilter(e.target.value as Category | '')}
+                                onChange={(e) => { setCategoryFilter(e.target.value as Category | ''); setPage(1); setSelectedIds([]); }}
                                 className="px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-sm"
                             >
                                 <option value="">All Categories</option>

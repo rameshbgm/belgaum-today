@@ -4,9 +4,19 @@ import { getCurrentUser } from '@/lib/auth';
 import { withLogging } from '@/lib/withLogging';
 import { generateSlug, calculateReadingTime } from '@/lib/utils';
 import { FEED_CATEGORIES } from '@/types';
-import { publisherDomainUrl, assertSourcePolicyConfigured, isBlockedSource } from '@/lib/source-policy';
+import { publisherDomainUrl, publisherUrl, assertSourcePolicyConfigured, isBlockedSource } from '@/lib/source-policy';
+import type { Article } from '@/types';
 
 export const dynamic = 'force-dynamic';
+
+export const GET = withLogging(async (_request: NextRequest, { params }: { params: Promise<{ id: string }> }) => {
+    const user = await getCurrentUser();
+    if (user?.role !== 'admin' && user?.role !== 'editor') return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 403 });
+    const { id } = await params;
+    const [article] = await query<Article[]>('SELECT * FROM articles WHERE id = ? LIMIT 1', [id]);
+    return article ? NextResponse.json({ success: true, data: article })
+        : NextResponse.json({ success: false, error: 'Article not found' }, { status: 404 });
+});
 
 /**
  * PUT /api/admin/articles/[id] — Update an article
@@ -28,12 +38,12 @@ export const PUT = withLogging(async (request: NextRequest, context: { params: P
         const body = await request.json();
         const {
             title, excerpt, content, featured_image, category,
-            source_name, source_url, status, featured, tags = [],
+            source_name, source_url, status, featured, tags, published_at, requires_review,
         } = body;
 
         assertSourcePolicyConfigured();
-        const current = await query<Array<{ title: string; source_name: string; source_url: string; category: string; publisher_domain: string | null }>>(
-            'SELECT title, source_name, source_url, category, publisher_domain FROM articles WHERE id = ? LIMIT 1', [id]
+        const current = await query<Array<{ title: string; source_name: string; source_url: string; category: string; publisher_domain: string | null; discovery_method: string | null }>>(
+            'SELECT title, source_name, source_url, category, publisher_domain, discovery_method FROM articles WHERE id = ? LIMIT 1', [id]
         );
         if (!current[0]) return NextResponse.json({ success: false, error: 'Article not found' }, { status: 404 });
         if (source_url !== undefined && current[0].publisher_domain && !publisherDomainUrl(source_url, current[0].publisher_domain)) {
@@ -50,25 +60,45 @@ export const PUT = withLogging(async (request: NextRequest, context: { params: P
         const values: unknown[] = [];
 
         if (title !== undefined) {
-            updates.push('title = ?', 'slug = ?');
-            values.push(title, generateSlug(title));
+            updates.push('title = ?');
+            values.push(title);
+            if (!current[0].discovery_method && title !== current[0].title) {
+                updates.push('slug = ?');
+                values.push(generateSlug(title));
+            }
         }
         if (excerpt !== undefined) { updates.push('excerpt = ?'); values.push(excerpt); }
         if (content !== undefined) {
             updates.push('content = ?', 'reading_time = ?');
             values.push(content, calculateReadingTime(content));
         }
-        if (featured_image !== undefined) { updates.push('featured_image = ?'); values.push(featured_image); }
+        if (featured_image !== undefined) {
+            const image = featured_image ? publisherUrl(featured_image) : null;
+            if (featured_image && (!image || image.length > 500)) {
+                return NextResponse.json({ success: false, error: 'Enter a valid image URL.' }, { status: 422 });
+            }
+            updates.push('featured_image = ?'); values.push(image);
+        }
         if (category !== undefined) { updates.push('category = ?'); values.push(category); }
         if (source_name !== undefined) { updates.push('source_name = ?'); values.push(source_name); }
         if (source_url !== undefined) { updates.push('source_url = ?'); values.push(source_url); }
         if (featured !== undefined) { updates.push('featured = ?'); values.push(featured ? 1 : 0); }
+        if (published_at !== undefined) {
+            const date = typeof published_at === 'string' ? new Date(published_at) : null;
+            if (!date || !Number.isFinite(date.getTime()) || date.getUTCFullYear() < 1970 || date.getUTCFullYear() >= 2038) {
+                return NextResponse.json({ success: false, error: 'Enter a valid publication date and time.' }, { status: 422 });
+            }
+            updates.push('published_at = ?'); values.push(date);
+        }
+        if (requires_review !== undefined || (status === 'published' && current[0].discovery_method)) {
+            updates.push('requires_review = ?'); values.push(status === 'published' ? false : Boolean(requires_review));
+        }
         if (status !== undefined) {
             updates.push('status = ?');
             values.push(status);
-            if (status === 'published') {
+            if (status === 'published' && published_at === undefined) {
                 updates.push('published_at = COALESCE(published_at, NOW())');
-            } else if (status === 'draft') {
+            } else if (status === 'draft' && published_at === undefined && nextCategory !== 'ai' && !current[0].discovery_method) {
                 updates.push('published_at = NULL');
             }
         }
@@ -88,7 +118,7 @@ export const PUT = withLogging(async (request: NextRequest, context: { params: P
         }
 
         // Sync tags if provided
-        if (tags.length >= 0) {
+        if (Array.isArray(tags)) {
             await execute('DELETE FROM article_tags WHERE article_id = ?', [id]);
             for (const tagName of tags) {
                 const trimmed = typeof tagName === 'string' ? tagName.trim() : '';

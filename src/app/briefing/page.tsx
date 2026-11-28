@@ -45,10 +45,11 @@ export default async function BriefingPage() {
         readArticles(`SELECT ${fields} FROM public_articles WHERE ${eligible} AND view_count > 0 ORDER BY view_count DESC LIMIT 6`),
         ...TOP_LEVEL_CATEGORIES.map(category => readArticles(`SELECT ${fields} FROM public_articles WHERE ${eligible} AND category = ? ORDER BY COALESCE(published_at, created_at) DESC LIMIT 6`, [category])),
     ]);
-    const lead = ranked.find(article => article.category === 'india') || sections[0]?.[0] || latest[0];
+    const sectionStories = new Map(TOP_LEVEL_CATEGORIES.map((category, index) => [category, sections[index]]));
+    const lead = ranked.find(article => article.category === 'india') || sectionStories.get('india')?.[0] || latest[0];
     const leadExcerpt = lead ? distinctExcerpt(lead.title, lead.excerpt) : '';
     const supporting = distinctStories([
-        ...sections.slice(1, 4).map(articles => articles[0]).filter((article): article is Article => Boolean(article)),
+        ...(['business', 'technology', 'sports'] as const).flatMap(category => sectionStories.get(category)?.slice(0, 1) || []),
         ...ranked, ...latest,
     ]).filter(article => article.id !== lead?.id).slice(0, 3);
     const featuredIds = new Set([lead?.id, ...supporting.map(article => article.id)]);
@@ -73,7 +74,7 @@ export default async function BriefingPage() {
             <div className="briefing-support"><h2>Latest stories</h2>{supporting.map(article => <NewsRow key={article.id} article={article} />)}</div>
         </section> : <section className="rounded-xl bg-surface p-8" role="status"><h2 className="font-display text-2xl font-semibold">The news is taking a moment</h2><p className="mt-3 text-muted">We couldn&rsquo;t load the briefing. Try again in a moment.</p><ReloadButton /></section>}
         {TOP_LEVEL_CATEGORIES.map((category, index) => {
-            const articles = sections[index]?.filter(article => !featuredIds.has(article.id)).slice(0, 3) || [];
+            const articles = sections[index]?.filter(article => category === 'ai' || !featuredIds.has(article.id)).slice(0, 3) || [];
             return <section className="channel-section" key={category} aria-label={`${CATEGORY_META[category].name} news`}>
                 <SectionHeading href={`/${category}`} linkText={`All ${CATEGORY_META[category].name}`}>{CATEGORY_META[category].name}</SectionHeading>
                 {articles.length ? <div className="channel-grid">{articles.map(article => <ArticleCard key={article.id} article={article} />)}</div> : <p className="py-5 text-muted">More {CATEGORY_META[category].name} stories will appear as feeds update.</p>}

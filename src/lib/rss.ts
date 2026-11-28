@@ -189,8 +189,11 @@ export async function parseRssFeed(feedUrl: string, sourceName?: string): Promis
         throw new Error(`HTTP ${response.status}`);
     }
 
-    const xml = await response.text();
     const feedSourceName = sourceName || new URL(feedUrl).hostname.replace(/^www\./, '');
+    return parseRssDocument(await response.text(), feedSourceName);
+}
+
+export function parseRssDocument(xml: string, feedSourceName: string): RssItem[] {
     const items: RssItem[] = [];
 
     // Support both RSS <item> and Atom <entry> documents.

@@ -31,16 +31,25 @@ export async function publishDailyBriefing(now = new Date()): Promise<boolean> {
         const slug = briefingSlug(date);
         const existing = await query<Array<{ id: number }>>('SELECT id FROM articles WHERE slug = ? LIMIT 1', [slug]);
         if (existing.length) return false;
-        const ranked = await query<BriefingSource[]>(`SELECT a.id, a.title, a.excerpt, a.featured_image, a.source_name, a.source_url, a.published_at
+        const [ranked, aiReports] = await Promise.all([
+            query<BriefingSource[]>(`SELECT a.id, a.title, a.excerpt, a.featured_image, a.source_name, a.source_url, a.published_at, a.category
             FROM trending_articles t JOIN public_articles a ON a.id = t.article_id
             WHERE t.category = 'india' AND a.category = 'india' AND a.status = 'published'
               AND t.expires_at > NOW() AND a.source_url NOT LIKE 'https://news.google.com/%'
               AND COALESCE(a.published_at, a.created_at) >= NOW() - INTERVAL 2 DAY
-            ORDER BY t.rank_position LIMIT 20`);
-        const sources = distinctStories(ranked).slice(0, 5).map(source => ({ ...source, excerpt: stripHtml(source.excerpt || '').slice(0, 1000) }));
+            ORDER BY t.rank_position LIMIT 20`),
+            query<BriefingSource[]>(`SELECT id, title, excerpt, featured_image, source_name, source_url, published_at, category
+                FROM public_articles WHERE category = 'ai' AND status = 'published'
+                  AND source_url NOT LIKE 'https://news.google.com/%' AND published_at >= NOW() - INTERVAL 2 DAY
+                ORDER BY published_at DESC, id DESC LIMIT 5`),
+        ]);
+        const indiaReports = distinctStories(ranked).slice(0, 5);
+        const aiReport = distinctStories([...indiaReports, ...aiReports]).find(source => source.category === 'ai');
+        const editionReports = aiReport ? [...indiaReports.slice(0, 4), aiReport] : indiaReports;
+        const sources = editionReports.map(source => ({ ...source, excerpt: stripHtml(source.excerpt || '').slice(0, 1000) }));
         if (sources.length !== 5) return false;
         const draft = await callLunaJson<BriefingDraft>('daily_india_briefing',
-            `Write a concise daily India news briefing from the five supplied publisher reports, in the supplied order.
+            `Write a concise daily news briefing from the five supplied publisher reports, in the supplied order.
             Return a 35–60 word introduction connecting only themes actually present, and a 35–65 word original summary for each report.
             Use only supplied titles and excerpts. Attribute assertions and allegations to their source; preserve uncertainty.
             Do not copy sentences, invent context, add advice, infer consequences, or claim human review or original reporting.

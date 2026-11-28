@@ -7,6 +7,7 @@ import {
     Rss, Plus, Trash2, Power, PowerOff, RefreshCw, Loader2, Clock, ExternalLink, Edit, X, Search, ArrowUpDown, Sparkles
 } from 'lucide-react';
 import { Button, Card, CardContent, Badge, Input, useToast } from '@/components/ui';
+import { CATEGORY_META, FEED_CATEGORIES, TOP_LEVEL_CATEGORIES, type Category } from '@/types';
 
 interface Feed {
     id: number;
@@ -444,7 +445,11 @@ export default function RSSFeedsPage() {
     };
 
     // Unique categories from feeds list
-    const feedCategories = useMemo(() => [...new Set(feeds.map(f => f.category))].sort((a, b) => { const order = ['india','business','technology','sports','entertainment','belgaum']; return (order.indexOf(a) < 0 ? 99 : order.indexOf(a)) - (order.indexOf(b) < 0 ? 99 : order.indexOf(b)); }), [feeds]);
+    const feedCategories = useMemo(() => {
+        const categories = new Set(feeds.map(feed => feed.category));
+        return [...TOP_LEVEL_CATEGORIES.filter(category => categories.has(category)),
+            ...[...categories].filter(category => !TOP_LEVEL_CATEGORIES.includes(category as Category)).sort()];
+    }, [feeds]);
 
     if (loading) {
         return (
@@ -899,21 +904,7 @@ export default function RSSFeedsPage() {
                                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                                     required
                                 >
-                                    <option value="india">India</option>
-                                    <option value="business">Business</option>
-                                    <option value="technology">Technology</option>
-                                    <option value="sports">Sports</option>
-                                    <option value="entertainment">Entertainment</option>
-                                    <option value="belgaum">Belgaum</option>
-                                    <option value="travel">Travel</option>
-                                    <option value="science">Science</option>
-                                    <option value="health">Health</option>
-                                    <option value="lifestyle">Lifestyle</option>
-                                    <option value="food">Food</option>
-                                    <option value="education">Education</option>
-                                    <option value="environment">Environment</option>
-                                    <option value="culture">Culture</option>
-                                    <option value="finance">Finance</option>
+                                    {FEED_CATEGORIES.map(category => <option key={category} value={category}>{CATEGORY_META[category].name}</option>)}
                                 </select>
                             </div>
 

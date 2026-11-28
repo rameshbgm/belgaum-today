@@ -1,17 +1,15 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useEffectEvent } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
 import {
     Save, Eye, Trash2, ArrowLeft, Image as ImageIcon,
-    Sparkles, Clock, Check, LogOut
+    Sparkles, Clock, Check
 } from 'lucide-react';
 import { Button, Input, Badge, Card, CardContent, useToast } from '@/components/ui';
-import { Article, CATEGORY_META, Category } from '@/types';
+import { CATEGORY_META, FEED_CATEGORIES, type Category, type ArticleStatus } from '@/types';
 import { generateSlug, calculateReadingTime, isValidUrl } from '@/lib/utils';
-
-const categories: Category[] = ['india', 'business', 'technology', 'entertainment', 'sports', 'belgaum'];
 
 export default function ArticleEditPage() {
     const router = useRouter();
@@ -32,7 +30,10 @@ export default function ArticleEditPage() {
     const [category, setCategory] = useState<Category>('belgaum');
     const [sourceName, setSourceName] = useState('');
     const [sourceUrl, setSourceUrl] = useState('');
-    const [status, setStatus] = useState<'draft' | 'published' | 'archived'>('draft');
+    const [featuredImage, setFeaturedImage] = useState('');
+    const [publishedAt, setPublishedAt] = useState('');
+    const [discovered, setDiscovered] = useState(false);
+    const [status, setStatus] = useState<ArticleStatus>('draft');
     const [featured, setFeatured] = useState(false);
     const [aiGenerated, setAiGenerated] = useState(false);
     const [aiConfidence, setAiConfidence] = useState<number | null>(null);
@@ -45,16 +46,12 @@ export default function ArticleEditPage() {
         }
     }, [articleId]);
 
-    // Auto-save every 30 seconds
+    const autoSave = useEffectEvent(() => { void handleSave(true); });
     useEffect(() => {
-        if (isNew || !title) return;
-
-        const interval = setInterval(() => {
-            handleSave(true);
-        }, 30000);
-
+        if (isNew || isLoading || discovered) return;
+        const interval = setInterval(autoSave, 30000);
         return () => clearInterval(interval);
-    }, [title, content, isNew]);
+    }, [isNew, isLoading, discovered]);
 
     // Auto-generate slug from title
     useEffect(() => {
@@ -65,7 +62,7 @@ export default function ArticleEditPage() {
 
     const fetchArticle = async () => {
         try {
-            const response = await fetch(`/api/articles/${articleId}`);
+            const response = await fetch(`/api/admin/articles/${articleId}`);
             const data = await response.json();
 
             if (data.success) {
@@ -77,6 +74,9 @@ export default function ArticleEditPage() {
                 setCategory(article.category);
                 setSourceName(article.source_name);
                 setSourceUrl(article.source_url);
+                setFeaturedImage(article.featured_image || '');
+                setPublishedAt(article.published_at ? new Date(article.published_at).toISOString().slice(0, 19) : '');
+                setDiscovered(article.discovery_method === 'openai_web');
                 setStatus(article.status);
                 setFeatured(article.featured);
                 setAiGenerated(article.ai_generated);
@@ -93,7 +93,8 @@ export default function ArticleEditPage() {
         }
     };
 
-    const handleSave = async (isAutoSave = false) => {
+    const handleSave = async (isAutoSave = false, nextStatus = status) => {
+        if (isSaving) return;
         // Validation
         if (!title.trim()) {
             if (!isAutoSave) showToast('Title is required', 'error');
@@ -122,14 +123,14 @@ export default function ArticleEditPage() {
                 category,
                 source_name: sourceName,
                 source_url: sourceUrl,
-                status: isAutoSave ? status : status, // Keep current status on auto-save
+                featured_image: featuredImage || null,
+                published_at: publishedAt ? new Date(`${publishedAt}Z`).toISOString() : undefined,
+                status: nextStatus,
                 featured,
-                ai_generated: aiGenerated,
-                ai_confidence: aiConfidence,
                 requires_review: requiresReview,
             };
 
-            const url = isNew ? '/api/articles' : `/api/articles/${articleId}`;
+            const url = isNew ? '/api/articles' : `/api/admin/articles/${articleId}`;
             const method = isNew ? 'POST' : 'PUT';
 
             const response = await fetch(url, {
@@ -141,9 +142,11 @@ export default function ArticleEditPage() {
             const data = await response.json();
 
             if (data.success) {
+                setStatus(nextStatus);
+                if (nextStatus === 'published') setRequiresReview(false);
                 setLastSaved(new Date());
                 if (!isAutoSave) {
-                    showToast(isNew ? 'Article created!' : 'Article saved!', 'success');
+                    showToast(nextStatus === 'published' ? 'Article published.' : 'Article saved.', 'success');
                     if (isNew) {
                         router.push(`/admin/articles/${data.data.id}/edit`);
                     }
@@ -163,16 +166,14 @@ export default function ArticleEditPage() {
             return;
         }
 
-        setStatus('published');
-        await handleSave();
-        showToast('Article published!', 'success');
+        await handleSave(false, 'published');
     };
 
     const handleDelete = async () => {
         if (!confirm('Are you sure you want to delete this article?')) return;
 
         try {
-            const response = await fetch(`/api/articles/${articleId}`, { method: 'DELETE' });
+            const response = await fetch(`/api/admin/articles/${articleId}`, { method: 'DELETE' });
             const data = await response.json();
 
             if (data.success) {
@@ -184,11 +185,6 @@ export default function ArticleEditPage() {
         } catch (error) {
             showToast('Failed to delete article', 'error');
         }
-    };
-
-    const handleLogout = async () => {
-        await fetch('/api/auth/logout', { method: 'POST' });
-        router.push('/admin/login');
     };
 
     const readingTime = calculateReadingTime(content);
@@ -231,7 +227,7 @@ export default function ArticleEditPage() {
 
                         <Button variant="outline" size="sm" mutation onClick={() => handleSave()}>
                             <Save className="w-4 h-4 mr-2" />
-                            Save Draft
+                            Save changes
                         </Button>
 
                         {!isNew && (
@@ -343,7 +339,7 @@ export default function ArticleEditPage() {
                                         onChange={(e) => setCategory(e.target.value as Category)}
                                         className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900"
                                     >
-                                        {categories.map((cat) => (
+                                        {FEED_CATEGORIES.map((cat) => (
                                             <option key={cat} value={cat}>{CATEGORY_META[cat].name}</option>
                                         ))}
                                     </select>
@@ -368,6 +364,7 @@ export default function ArticleEditPage() {
                         <Card>
                             <CardContent className="p-6 space-y-4">
                                 <h3 className="font-semibold text-gray-900 dark:text-white">Source Attribution</h3>
+                                {discovered && <p className="text-sm text-muted">Discovered by OpenAI web search. The headline, description, image, and date come from the publisher page.</p>}
 
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -391,6 +388,16 @@ export default function ArticleEditPage() {
                                         placeholder="https://example.com/article"
                                         error={sourceUrl && !isValidUrl(sourceUrl) ? 'Invalid URL format' : undefined}
                                     />
+                                </div>
+                                <div>
+                                    <label htmlFor="publication-date" className="mb-2 block text-sm font-medium">Publication date and time (UTC)</label>
+                                    <Input id="publication-date" type="datetime-local" step={1} value={publishedAt}
+                                        onChange={event => setPublishedAt(event.target.value)} />
+                                </div>
+                                <div>
+                                    <label htmlFor="article-image" className="mb-2 block text-sm font-medium">Publisher image URL</label>
+                                    <Input id="article-image" type="url" value={featuredImage} maxLength={500}
+                                        onChange={event => setFeaturedImage(event.target.value)} />
                                 </div>
                             </CardContent>
                         </Card>

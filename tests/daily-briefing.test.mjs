@@ -40,11 +40,21 @@ test('rejects invented citations, duplicates, incomplete editions and unsafe pub
     assert.throws(() => helpers.assembleBriefing('2026-11-18', draft, [{ ...sources[0], source_url: 'javascript:alert(1)' }, ...sources.slice(1)]));
 });
 
-function publisher({ existing = false, reports = sources, fail = false, duplicate = false } = {}) {
+function publisher({ existing = false, reports = sources, aiReports = [], fail = false, duplicate = false } = {}) {
     const calls = { ai: 0, writes: [] };
     const service = load('../src/lib/scheduler/daily-briefing.ts', {
-        '@/lib/db': { query: async sql => sql.includes('WHERE slug') ? (existing ? [{ id: 50 }] : []) : reports, insert: async (...args) => { calls.writes.push(args); if (duplicate) throw Object.assign(new Error('Concurrent insert'), { code: 'ER_DUP_ENTRY' }); return 1; } },
-        '@/lib/ai/luna': { callLunaJson: async () => { calls.ai++; if (fail) throw new Error('AI unavailable'); return draft; } },
+        '@/lib/db': {
+            query: async sql => {
+                if (sql.includes('WHERE slug')) return existing ? [{ id: 50 }] : [];
+                return sql.includes("category = 'ai'") ? aiReports : reports;
+            },
+            insert: async (...args) => { calls.writes.push(args); if (duplicate) throw Object.assign(new Error('Concurrent insert'), { code: 'ER_DUP_ENTRY' }); return 1; },
+        },
+        '@/lib/ai/luna': { callLunaJson: async (_name, _prompt, input) => {
+            calls.ai++;
+            if (fail) throw new Error('AI unavailable');
+            return { ...draft, stories: input.reports.map(report => ({ articleId: report.articleId, summary: draft.stories[0].summary })) };
+        } },
         '@/lib/briefing-content': helpers,
         '@/lib/daily-briefings': { briefingSlug: date => `india-daily-briefing-${date}` },
         '@/lib/story-clusters': { distinctStories: rows => rows },
@@ -78,8 +88,18 @@ test('successful generation persists a dated source snapshot and an AI failure p
     assert.equal(await publisher({ duplicate: true }).publishDailyBriefing(now), false);
 });
 
+test('includes a recent AI report as the fifth story and snapshots its publisher attribution', async () => {
+    const aiReport = { ...sources[4], id: 25, title: 'New AI research', category: 'ai', source_url: 'https://example.com/new-ai' };
+    const service = publisher({ aiReports: [aiReport] });
+    assert.equal(await service.publishDailyBriefing(new Date('2026-11-18T01:00:00Z')), true);
+    const saved = JSON.parse(service.calls.writes[0][1][3]);
+    assert.deepEqual(saved.stories.map(story => story.source.id), [1, 2, 3, 4, 25]);
+    assert.deepEqual(saved.stories.at(-1).source, aiReport);
+});
+
 test('published briefing has an indexable canonical page with visible sources and matching structured data', async () => {
-    const content = helpers.assembleBriefing('2026-11-18', draft, sources);
+    const editionSources = sources.map((source, index) => index === 4 ? { ...source, category: 'ai' } : source);
+    const content = helpers.assembleBriefing('2026-11-18', draft, editionSources);
     const row = { title: 'India daily briefing: 18 November 2026', slug: 'india-daily-briefing-2026-11-18', excerpt: content.introduction, content: JSON.stringify(content), featured_image: null, published_at: new Date('2026-11-18T01:00:00Z'), updated_at: new Date('2026-11-18T01:00:00Z') };
     const storage = load('../src/lib/daily-briefings.ts', { '@/lib/db': { query: async () => [row] }, './briefing-content': helpers });
     const page = load('../src/app/briefing/[date]/page.tsx', {
@@ -90,7 +110,7 @@ test('published briefing has an indexable canonical page with visible sources an
         '@/lib/briefing-content': helpers,
         '@/components/articles/NewsPhoto': { NewsPhoto: () => null },
         '@/components/articles/PublisherLink': { PublisherLink: ({ article, children }) => createElement('a', { href: article.source_url }, children) },
-        '@/lib/seo': { safeJsonLd: JSON.stringify },
+        '@/lib/seo': { safeJsonLd: JSON.stringify, publisher: { '@id': 'https://belgaum.today/#publisher', '@type': 'Organization' } },
         '@/lib/site-url': { SITE_URL: 'https://belgaum.today' },
         '../daily-briefing.css': {},
     });
@@ -102,14 +122,16 @@ test('published briefing has an indexable canonical page with visible sources an
     const structured = JSON.parse(html.match(/<script[^>]*>(.*?)<\/script>/)[1]);
     assert.equal(structured.datePublished, row.published_at.toISOString());
     assert.equal(structured.citation.length, 5);
+    assert.match(html, /href="\/ai"[^>]*>AI<\/a>/);
     assert.match(html, /not been independently verified/);
     for (const source of sources) assert.ok(html.includes(`href="${source.source_url}"`));
     const sitemap = load('../src/app/sitemap.ts', {
-        '@/lib/db': { query: async () => [] }, '@/types': { TOP_LEVEL_CATEGORIES: ['india'] },
+        '@/lib/db': { query: async () => [] }, '@/types': { NEWS_NAV_CATEGORIES: [{ href: '/ai' }, { href: '/india' }] },
         '@/lib/site-url': { SITE_URL: 'https://belgaum.today' }, '@/lib/features': { AI_NEWS_ENABLED: false },
         '@/lib/daily-briefings': storage,
     });
     const urls = await sitemap.default();
     assert.ok(urls.some(entry => entry.url === 'https://belgaum.today/briefing/2026-11-18'));
     assert.ok(urls.some(entry => entry.url === 'https://belgaum.today/briefing/archive'));
+    assert.equal(urls.filter(entry => entry.url === 'https://belgaum.today/ai').length, 1);
 });

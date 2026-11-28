@@ -51,7 +51,9 @@ export default async function DailyBriefingPage({ params }: Props) {
             </header>
             {row.featured_image && <div className="daily-briefing-image"><NewsPhoto src={row.featured_image} priority /></div>}
             <ol className="daily-briefing-stories">{content.stories.map((story, index) => <li key={story.source.id}>
-                <section aria-labelledby={`briefing-story-${index}`}><h2 id={`briefing-story-${index}`}>{story.source.title}</h2><p>{story.summary}</p>
+                <section aria-labelledby={`briefing-story-${index}`}>
+                    {story.source.category === 'ai' && <Link href="/ai" className="story-category">AI</Link>}
+                    <h2 id={`briefing-story-${index}`}>{story.source.title}</h2><p>{story.summary}</p>
                     <PublisherLink article={story.source}>Source: {story.source.source_name} — read the original report</PublisherLink>
                 </section>
             </li>)}</ol>

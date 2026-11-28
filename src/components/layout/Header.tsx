@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Menu, X, Search, Rss, LogIn, BookOpen, Info } from 'lucide-react';
-import { CATEGORY_META, TOP_LEVEL_CATEGORIES } from '@/types';
+import { NEWS_NAV_CATEGORIES } from '@/types';
 import { AI_NEWS_ENABLED } from '@/lib/features';
 import { BrandLogo } from './BrandLogo';
 
@@ -47,11 +47,11 @@ export function Header() {
             </div>
             <nav className="category-nav" aria-label="News categories"><div ref={categories} className="container category-links">
                 <Link href="/" aria-current={pathname === '/' ? 'page' : undefined} onClick={() => setMenuOpen(false)}>Home</Link>
-                {TOP_LEVEL_CATEGORIES.map(category => <Link key={category} href={`/${category}`} aria-current={pathname === `/${category}` ? 'page' : undefined} onClick={() => setMenuOpen(false)}>{CATEGORY_META[category].name}</Link>)}
+                {NEWS_NAV_CATEGORIES.map(({ href, label }) => <Link key={href} href={href} aria-current={pathname === href ? 'page' : undefined} onClick={() => setMenuOpen(false)}>{label}</Link>)}
             </div></nav>
         </div>
         {menuOpen && <div id="site-menu" className="site-menu glass-surface">
-            <nav aria-label="Explore news"><Link href="/" onClick={() => setMenuOpen(false)}>Home</Link>{TOP_LEVEL_CATEGORIES.map(category => <Link key={category} href={`/${category}`} onClick={() => setMenuOpen(false)}>{CATEGORY_META[category].name}</Link>)}</nav>
+            <nav aria-label="Explore news"><Link href="/" onClick={() => setMenuOpen(false)}>Home</Link>{NEWS_NAV_CATEGORIES.map(({ href, label }) => <Link key={href} href={href} onClick={() => setMenuOpen(false)}>{label}</Link>)}</nav>
             <nav className="menu-secondary" aria-label="More from Belgaum Today">
                 <Link href="/briefing" onClick={() => setMenuOpen(false)}><BookOpen size={17} /> Today&rsquo;s briefing</Link>
                 <Link href="/blog" onClick={() => setMenuOpen(false)}><BookOpen size={17} /> Blog</Link>

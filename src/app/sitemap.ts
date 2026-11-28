@@ -1,6 +1,6 @@
 import { MetadataRoute } from 'next';
 import { query } from '@/lib/db';
-import { TOP_LEVEL_CATEGORIES } from '@/types';
+import { NEWS_NAV_CATEGORIES } from '@/types';
 import { SITE_URL } from '@/lib/site-url';
 import { AI_NEWS_ENABLED } from '@/lib/features';
 import { dateFromBriefing, listDailyBriefings } from '@/lib/daily-briefings';
@@ -41,7 +41,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         ...(AI_NEWS_ENABLED ? [{ url: `${SITE_URL}/ai-news` }] : []),
         { url: `${SITE_URL}/blog` },
         { url: `${SITE_URL}/about` },
-        ...TOP_LEVEL_CATEGORIES.map(category => ({ url: `${SITE_URL}/${category}` })),
+        ...NEWS_NAV_CATEGORIES.map(({ href }) => ({ url: `${SITE_URL}${href}` })),
         ...blogCategories.map(row => ({ url: `${SITE_URL}/blog/category/${row.category}` })),
         ...stories.map(story => ({ url: `${SITE_URL}/story/${story.id}`, lastModified: story.last_updated_at })),
         ...blogs.map(blog => ({ url: `${SITE_URL}/blog/post/${encodeURIComponent(blog.slug)}`, lastModified: blog.updated_at || blog.published_at || undefined })),

@@ -3,6 +3,7 @@ export const BRIEFING_SOURCE = 'Belgaum Today Briefing';
 export type BriefingSource = {
     id: number; title: string; source_name: string; source_url: string;
     featured_image: string | null; excerpt: string; published_at: Date | string | null;
+    category?: string;
 };
 export type BriefingContent = {
     version: 1;

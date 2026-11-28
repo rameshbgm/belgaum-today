@@ -19,7 +19,7 @@
     "@langchain/core": "^1.1.24",
     "@langchain/google-genai": "^2.1.18",
     "@langchain/openai": "^1.2.7",
-    "@prisma/client": "^6.5.0",
+    "@prisma/client": "^7.10.1",
     "@tailwindcss/postcss": "^4.1.18",
     "@types/bcryptjs": "^2.4.6",
     "@types/jsonwebtoken": "^9.0.10",
@@ -30,7 +30,7 @@
     "jsonwebtoken": "^9.0.3",
     "lucide-react": "^0.563.0",
     "mysql2": "^3.16.3",
-    "next": "^16.3.6",
+    "next": "^16.4.6",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-icons": "^5.5.0",
@@ -48,13 +48,14 @@
     "@types/react-dom": "^19",
     "babel-plugin-react-compiler": "1.0.0",
     "eslint": "^9",
-    "eslint-config-next": "16.3.6",
-    "prisma": "^6.5.0",
+    "eslint-config-next": "^16.4.6",
+    "prisma": "^7.10.1",
     "typescript": "^5"
   },
   "overrides": {
     "@prisma/config": {
       "deepmerge-ts": "^8.0.2"
-    }
+    },
+    "effect": "^3.22.5"
   }
 }
