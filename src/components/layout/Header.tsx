@@ -37,6 +37,10 @@ export function Header() {
         <div className="site-bar glass-surface">
             <div className="container header-inner">
                 <Link href="/" className="wordmark" onClick={() => setMenuOpen(false)}><BrandLogo /></Link>
+                <nav className="category-nav" aria-label="News categories"><div ref={categories} className="container category-links">
+                    <Link href="/" aria-current={pathname === '/' ? 'page' : undefined} onClick={() => setMenuOpen(false)}>Home</Link>
+                    {NEWS_NAV_CATEGORIES.map(({ href, label }) => <Link key={href} href={href} aria-current={pathname === href ? 'page' : undefined} onClick={() => setMenuOpen(false)}>{label}</Link>)}
+                </div></nav>
                 <div className="header-tools">
                     <form action="/search" role="search" className="header-search">
                         <Search size={17} aria-hidden="true" /><input type="search" name="q" aria-label="Search news" placeholder="Search news or publishers" maxLength={200} />
@@ -45,10 +49,6 @@ export function Header() {
                     <button ref={menuButton} type="button" className="icon-button" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen} aria-controls="site-menu">{menuOpen ? <X size={25} /> : <Menu size={25} />}</button>
                 </div>
             </div>
-            <nav className="category-nav" aria-label="News categories"><div ref={categories} className="container category-links">
-                <Link href="/" aria-current={pathname === '/' ? 'page' : undefined} onClick={() => setMenuOpen(false)}>Home</Link>
-                {NEWS_NAV_CATEGORIES.map(({ href, label }) => <Link key={href} href={href} aria-current={pathname === href ? 'page' : undefined} onClick={() => setMenuOpen(false)}>{label}</Link>)}
-            </div></nav>
         </div>
         {menuOpen && <div id="site-menu" className="site-menu glass-surface">
             <nav aria-label="Explore news"><Link href="/" onClick={() => setMenuOpen(false)}>Home</Link>{NEWS_NAV_CATEGORIES.map(({ href, label }) => <Link key={href} href={href} onClick={() => setMenuOpen(false)}>{label}</Link>)}</nav>
