@@ -35,6 +35,9 @@ export function AiHeadlines({ stories, topics, featuredUrls }: { stories: AiStor
                         <StoryMetadata {...story} />
                         <h3><PublisherLink article={story}>{story.title} <ArrowUpRight aria-hidden="true" size={16} /></PublisherLink></h3>
                         {story.excerpt && <p className={styles.excerpt}>{story.excerpt}</p>}
+                        {story.content && story.content !== story.excerpt && <details className={styles.storyDetails}>
+                            <summary>Detailed summary</summary><p>{story.content}</p>
+                        </details>}
                     </div>
                     {story.featured_image && <PublisherLink article={story} className={styles.storyPhoto} ariaLabel={story.title}>
                         <NewsPhoto src={story.featured_image} />

@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth';
 import { queryOne } from '@/lib/db';
-import { AI_NEWS_INTERVAL_MS, AI_NEWS_JOB } from '@/lib/scheduler/constants';
+import { AI_NEWS_JOB } from '@/lib/scheduler/constants';
+import { AI_NEWS_TIME_ZONE } from '@/lib/scheduler/ai-news-window';
 import { aiDiscoveryAutoPublishes, aiDiscoveryConfigured } from '@/lib/scheduler/ai-news-discovery';
 import { DiscoveryActions } from './DiscoveryActions';
 
@@ -23,9 +24,9 @@ export default async function AdminAiNewsPage() {
             <div>
                 <h2 id="discovery-heading" className="text-lg font-semibold">News discovery</h2>
                 <p className="mt-2 text-muted">{aiDiscoveryConfigured
-                    ? `OpenAI searches the public web for AI news every ${AI_NEWS_INTERVAL_MS / 3_600_000} hours when background jobs are enabled. Scheduled discoveries are ${aiDiscoveryAutoPublishes ? 'published after verification' : 'saved as drafts'}.`
+                    ? `OpenAI searches the public web every day at 00:01 (${AI_NEWS_TIME_ZONE}) for stories published during the previous local calendar day. The publisher date, article page and source citation are checked before saving. Scheduled discoveries are ${aiDiscoveryAutoPublishes ? 'published after verification' : 'saved as drafts'}.`
                     : 'OpenAI discovery is disabled or its API key is unavailable.'}</p>
-                <p className="mt-2 text-muted">Manual web searches save drafts for review. Publisher feeds import directly into the AI section.</p>
+                <p className="mt-2 text-muted">Each saved story includes an OpenAI-written detailed summary and the publisher’s image when available. Manual web searches save drafts for review.</p>
             </div>
             {lastRun?.last_started_at && <p className="text-sm">
                 Last discovery <time dateTime={lastRun.last_started_at.toISOString()}>{new Intl.DateTimeFormat('en-IN', {
@@ -38,6 +39,7 @@ export default async function AdminAiNewsPage() {
         <nav aria-label="Manage AI news" className="flex flex-wrap gap-x-6 gap-y-2">
             <Link href="/admin/articles?category=ai&status=draft" className="inline-flex min-h-11 items-center text-primary underline">Review AI drafts</Link>
             <Link href="/admin/articles?category=ai" className="inline-flex min-h-11 items-center text-primary underline">Manage AI articles</Link>
+            <Link href="/admin/agents-log?category=ai_news_discovery" className="inline-flex min-h-11 items-center text-primary underline">View discovery audit log</Link>
             <Link href="/admin/feeds" className="inline-flex min-h-11 items-center text-primary underline">Manage publisher feeds</Link>
         </nav>
     </div>;

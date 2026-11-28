@@ -40,7 +40,8 @@
     "rehype-sanitize": "^6.0.0",
     "remark-gfm": "^4.0.1",
     "slugify": "^1.6.6",
-    "tailwindcss": "^4"
+    "tailwindcss": "^4",
+    "temporal-polyfill": "^1.0.8"
   },
   "devDependencies": {
     "@types/node": "^20",

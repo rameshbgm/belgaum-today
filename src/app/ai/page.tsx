@@ -79,6 +79,9 @@ export default async function AiPage() {
                             {lead.excerpt && <p className={styles.coverExcerpt}>{lead.excerpt}</p>}
                             <span className={styles.coverLink}>Read the story <ArrowUpRight aria-hidden="true" size={18} /></span>
                         </PublisherLink>
+                        {lead.content && lead.content !== lead.excerpt && <details className={styles.storyDetails}>
+                            <summary>Detailed summary</summary><p>{lead.content}</p>
+                        </details>}
                     </> : <>
                         <h2 id="ai-lead-title">Headlines are temporarily unavailable</h2>
                         <a className={styles.coverLink} href="#ai-web-search">Search AI news <ArrowDown aria-hidden="true" size={18} /></a>
@@ -93,6 +96,10 @@ export default async function AiPage() {
                         <article>
                             <StoryMetadata {...story} />
                             <h3><PublisherLink article={story}>{story.title} <ArrowUpRight aria-hidden="true" size={17} /></PublisherLink></h3>
+                            {story.excerpt && <p className={styles.excerpt}>{story.excerpt}</p>}
+                            {story.content && story.content !== story.excerpt && <details className={styles.storyDetails}>
+                                <summary>Detailed summary</summary><p>{story.content}</p>
+                            </details>}
                         </article>
                     </li>)}
                 </ul>

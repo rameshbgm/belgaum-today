@@ -1,11 +1,13 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import {
     Brain, RefreshCw, Loader2, Activity, CheckCircle2, XCircle, AlertTriangle,
     Clock, Zap, Hash, ChevronDown, ChevronRight, Filter, Calendar
 } from 'lucide-react';
-import { Button, Card, Badge, useToast } from '@/components/ui';
+import { Button, Card, useToast } from '@/components/ui';
 
 interface AgentLog {
     id: number;
@@ -32,15 +34,16 @@ interface Stats {
     total_tokens: number;
 }
 
-export default function AgentLogsPage() {
+function AgentLogsContent() {
     const { showToast } = useToast();
+    const searchParams = useSearchParams();
     const [logs, setLogs] = useState<AgentLog[]>([]);
     const [stats, setStats] = useState<Stats | null>(null);
     const [loading, setLoading] = useState(true);
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
     const [statusFilter, setStatusFilter] = useState('');
-    const [categoryFilter, setCategoryFilter] = useState('');
+    const [categoryFilter, setCategoryFilter] = useState(() => searchParams.get('category') || '');
     const [expandedId, setExpandedId] = useState<number | null>(null);
     
     // Date filters - default to today
@@ -78,7 +81,8 @@ export default function AgentLogsPage() {
     }, [page, statusFilter, categoryFilter, startDate, endDate, showToast]);
 
     useEffect(() => {
-        fetchLogs();
+        const task = window.setTimeout(() => { void fetchLogs(); }, 0);
+        return () => window.clearTimeout(task);
     }, [fetchLogs]);
 
     const statusConfig: Record<string, { icon: React.ReactNode; color: string; bgClass: string }> = {
@@ -241,6 +245,7 @@ export default function AgentLogsPage() {
                             <option value="entertainment">Entertainment</option>
                             <option value="sports">Sports</option>
                             <option value="belgaum">Belgaum</option>
+                            <option value="ai_news_discovery">AI news discovery</option>
                         </select>
                         
                         {/* Reset to Today Button */}
@@ -286,8 +291,8 @@ export default function AgentLogsPage() {
                                 <th className="px-4 py-3 font-medium text-gray-500 dark:text-gray-400">Status</th>
                                 <th className="px-4 py-3 font-medium text-gray-500 dark:text-gray-400">Model</th>
                                 <th className="px-4 py-3 font-medium text-gray-500 dark:text-gray-400">Category</th>
-                                <th className="px-4 py-3 font-medium text-gray-500 dark:text-gray-400 text-right">Articles</th>
-                                <th className="px-4 py-3 font-medium text-gray-500 dark:text-gray-400 text-right">Trending</th>
+                                <th className="px-4 py-3 font-medium text-gray-500 dark:text-gray-400 text-right">{categoryFilter === 'ai_news_discovery' ? 'Citations' : 'Articles'}</th>
+                                <th className="px-4 py-3 font-medium text-gray-500 dark:text-gray-400 text-right">{categoryFilter === 'ai_news_discovery' ? 'Saved' : 'Trending'}</th>
                                 <th className="px-4 py-3 font-medium text-gray-500 dark:text-gray-400 text-right">Tokens</th>
                                 <th className="px-4 py-3 font-medium text-gray-500 dark:text-gray-400 text-right">Duration</th>
                                 <th className="px-4 py-3 font-medium text-gray-500 dark:text-gray-400">Time</th>
@@ -433,4 +438,10 @@ export default function AgentLogsPage() {
             </Card>
         </div>
     );
+}
+
+export default function AgentLogsPage() {
+    return <Suspense fallback={<div className="p-6 text-sm text-gray-500" role="status">Loading agent logs…</div>}>
+        <AgentLogsContent />
+    </Suspense>;
 }

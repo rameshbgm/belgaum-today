@@ -363,6 +363,26 @@
     -webkit-line-clamp: 2;
 }
 
+.storyDetails {
+    max-width: 68ch;
+    margin-block-start: 10px;
+    color: var(--muted);
+    font-size: 0.94rem;
+    line-height: 1.55;
+}
+
+.storyDetails summary {
+    width: fit-content;
+    color: var(--ink);
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.storyDetails p {
+    margin-block-start: 8px;
+    overflow-wrap: anywhere;
+}
+
 .more {
     margin-block-start: 9px;
 }

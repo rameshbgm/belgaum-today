@@ -101,14 +101,18 @@ function publisherName(value: unknown): string {
     return firstText(value);
 }
 
-export function parsePublisherArticle(html: string, url: URL, now: Date): PublisherArticle | null {
+export function parsePublisherArticle(html: string, url: URL, now: Date, publicationWindow?: { start: Date; end: Date }): PublisherArticle | null {
     const metadata = readMetadata(html);
     const article = readArticleJson(html);
     const title = firstText(article.headline, metadata.get('og:title'), metadata.get('twitter:title')).slice(0, 255);
     const date = firstPublicationDate(article.datePublished, metadata.get('article:published_time'), metadata.get('datepublished'), metadata.get('pubdate'));
     if (!title || !date) return null;
-    const age = now.getTime() - date.getTime();
-    if (age < -60 * 60_000 || age > 48 * 60 * 60_000) return null;
+    if (publicationWindow) {
+        if (date < publicationWindow.start || date >= publicationWindow.end) return null;
+    } else {
+        const age = now.getTime() - date.getTime();
+        if (age < -60 * 60_000 || age > 48 * 60 * 60_000) return null;
+    }
 
     const domain = url.hostname.replace(/^www\./, '');
     const canonical = discoveryUrl(metadata.get('og:url') || '');
@@ -123,14 +127,14 @@ export function parsePublisherArticle(html: string, url: URL, now: Date): Publis
     };
 }
 
-export async function readPublisherArticle(url: URL, now: Date): Promise<PublisherArticle | null> {
+export async function readPublisherArticle(url: URL, now: Date, publicationWindow?: { start: Date; end: Date }): Promise<PublisherArticle | null> {
     try {
         const signal = AbortSignal.timeout(6500);
         let currentUrl = discoveryUrl(url.href);
         for (let attempt = 0; currentUrl && attempt < 3; attempt++) {
             const page = await requestPublisherPage(currentUrl, signal);
             if (!page) return null;
-            if ('html' in page) return parsePublisherArticle(page.html, currentUrl, now);
+            if ('html' in page) return parsePublisherArticle(page.html, currentUrl, now, publicationWindow);
             currentUrl = discoveryUrl(new URL(page.redirect, currentUrl).href);
         }
     } catch {

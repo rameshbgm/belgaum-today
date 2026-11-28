@@ -24,7 +24,7 @@ export type AiSearchResult = {
     date: string;
 };
 
-export type AiStory = AiSearchResult & Pick<Article, 'id' | 'excerpt' | 'featured_image' | 'source_name' | 'source_url' | 'view_count'> & {
+export type AiStory = AiSearchResult & Pick<Article, 'id' | 'excerpt' | 'content' | 'featured_image' | 'source_name' | 'source_url' | 'view_count'> & {
     kind: 'Reporting' | 'Announcement';
     topics: AiTopic[];
 };
@@ -34,7 +34,7 @@ const newsSearchUrl = 'https://www.bing.com/news/search';
 export async function getAiBriefing(): Promise<AiStory[]> {
     try {
         const rows = usesPublicNewsPreview() ? await previewArticles('ai', 60) : await query<Article[]>(
-            `SELECT id, title, excerpt, featured_image, source_name, source_url, published_at, created_at, view_count
+            `SELECT id, title, excerpt, content, featured_image, source_name, source_url, published_at, created_at, view_count
              FROM public_articles WHERE category = 'ai' AND status = 'published'
              AND source_url NOT LIKE 'https://news.google.com/%'
              ORDER BY COALESCE(published_at, created_at) DESC, id DESC LIMIT 60`,
@@ -56,6 +56,7 @@ export async function getAiBriefing(): Promise<AiStory[]> {
                 source_url: url,
                 date: date.toISOString(),
                 excerpt: article.excerpt || '',
+                content: article.content || article.excerpt || '',
                 featured_image: article.featured_image,
                 view_count: article.view_count,
                 kind: isAiLab(domain) ? 'Announcement' : 'Reporting',
